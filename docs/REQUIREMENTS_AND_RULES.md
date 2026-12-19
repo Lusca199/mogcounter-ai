@@ -1,37 +1,47 @@
-# Requisitos e Regras de Negócio — MogCounter AI
+# Requisitos e Regras de Negócio — MogCounter AI v4.0
 
 > `#feitocomIA/continuedwithAI` · `#continuedwithAI`
 
-## Requisitos Funcionais
+## 1. Requisitos Funcionais
 
-- **RF01 — PvP de Aura (`!mog`)**: transferir Aura do alvo para o atacante com cooldown individual de 15 segundos.
-- **RF02 — Duelo 1v1 (`!duelo`)**: permitir apostas diretas entre dois usuários com confirmação via botões interativos (timeout de 60s) e cooldown de 30s.
-- **RF03 — Cassino (`!cassino`)**: permitir apostas contra a banca (`valor` ou `all`/`tudo`) com chance justa de 50%.
-- **RF04 — Monitoramento Rollem**: detectar mensagens do bot Rollem e aplicar punições de azar ou recompensas de sorte automaticamente.
-- **RF05 — Perfil e Ranking (`!perfil`, `!ranking`)**: gerar card visual 2D em PNG, fornecer link para o card 3D interativo e listar o Top 10.
-- **RF06 — Eventos Sonoros**: conectar ao canal de voz da vítima (quando disponível) e reproduzir trilhas curtas com limite máximo de 30s.
-- **RF07 — Reset de Temporada (`reset_season.py`)**: arquivar o Top 10 em `season_history`, zerar `mogs.aura` e limpar `daily_farms`.
+- **RF01 — PvP de Aura (`!mog`)**: Roubo proporcional de aura com suporte a chance de Reversal e Crítico (10% base / 35% com amuleto).
+- **RF02 — Bounties de Aura (`!bounty`, `!bounties`)**: Sistema de recompensas pela cabeça de usuários com valor mínimo de 5.
+- **RF03 — Duelo 1v1 (`!duelo`)**: Desafios rápidos ou táticos MD3 com queima de 5% (*Aura Sink*).
+- **RF04 — Cassino (`!cassino`)**: Aposta 50/50 (ou 60/40 com *Moeda Viciada*), com chance de jackpot de 2.5x.
+- **RF05 — Sistema Diário (`!daily`)**: Recompensa diária progressiva por sequência (*streak* de dia 1 = 3 até o teto de dia 6+ = 8).
+- **RF06 — Transferência de Aura (`!doar`)**: Doação entre usuários com taxa de 5% para valores `>= 20` (mínimo 1 de taxa).
+- **RF07 — Loja e Mochila (`!loja`, `!comprar`, `!mochila`)**: Aquisição e uso de itens táticos (`shield` durando 2h, `crit_charm`, `lucky_coin`).
+- **RF08 — Perfil e Card 2D/3D (`!perfil`, `!ranking`, `!historico`)**: Renderização síncrona de MogCard em PNG via Pillow e acesso ao Web Dashboard.
 
-## Requisitos Não-Funcionais
+---
 
-- **RNF01 — Consistência transacional**: nenhuma aposta ou ataque concorrente pode gerar saldo corrompido (`FOR UPDATE`).
-- **RNF02 — Portabilidade**: execução completa via `docker compose up` sem depender de fontes do host ou scripts de nuvem proprietária.
-- **RNF03 — Privacidade**: nenhum token, URL de banco ou documento pessoal deve existir no repositório versionado.
-- **RNF04 — Observabilidade mínima**: endpoint `/health` informando status HTTP e conectividade do pool de banco.
+## 2. Requisitos Não-Funcionais
 
-## Regras de Negócio
+- **RNF01 — Concorrência e Transações**: Isolamento completo com transações `SELECT ... FOR UPDATE` e prevenção de deadlocks.
+- **RNF02 — Portabilidade e Docker**: Execução imediata via Docker Compose com PostgreSQL na porta `5433`.
+- **RNF03 — Cobertura de Testes**: Suíte de testes unitários nativa (`unittest`) rodando em CI e Docker (`python3 -m unittest discover -s tests -v`).
+- **RNF04 — Segurança e Anti-Vibecode**: Validação rigorosa de inputs, URLs e cores no Web Dashboard.
 
-1. **Roubo Proporcional (`!mog`)**:
-   - Se `alvo.aura - atacante.aura > 0`, há **33% de chance de Reversal** (atacante perde 1, alvo ganha 1).
-   - Caso não ocorra Reversal:
-     - Diferença `>= 10`: rouba `3` de Aura.
-     - Diferença `>= 5`: rouba `2` de Aura.
-     - Demais casos: rouba `1` de Aura.
-2. **Massacres e Easter Eggs**:
-   - 3+ mogs consecutivos em alvos específicos ou 4+ mogs consecutivos em qualquer alvo disparam áudio/imagem especial.
-3. **Duelo com Aura Sink (`!duelo`)**:
-   - Ambos os jogadores precisam possuir saldo `>= aposta` no início e no momento da aceitação.
-   - O vencedor recebe `aposta - int(aposta * 0.05)` (5% de queima anti-inflação); o perdedor perde o valor integral da aposta.
-4. **Rollem (Sorte e Azar)**:
-   - Resultado `< max / 2`: `-1` de Aura.
-   - Resultado `> max * 0.75`: `+1` de Aura, limitado a **2 ganhos por dia** por usuário (`daily_farms`).
+---
+
+## 3. Regras de Negócio Exatas
+
+1. **Tiers de Aura**:
+   - `Sovereign`: `>= 100` (Divindade da Aura)
+   - `Apex`: `50..99` (Rasga-Céus)
+   - `Ascendant`: `15..49` (Caçador de Aura)
+   - `Contender`: `1..14` (Competidor)
+   - `Neutral`: `0` (Espectador)
+   - `Subzero`: `-1..-19` (Abismo Beta)
+   - `Obliterated`: `<= -20` (Esfarelado)
+2. **Mog & Crítico**:
+   - Chance de Crítico: 10% base (ou 35% com *Amuleto Crítico*). Duplica o ganho de aura no roubo.
+   - Escudo de Aura: Bloqueia o próximo `!mog` contra o usuário (dura 2h ou 1 defesa).
+3. **Cassino & Jackpot**:
+   - 50% de chance de vitória (ou 60% com *Moeda Viciada*).
+   - Chance de Jackpot (2.5x): 5%.
+4. **Recompensa Diária (`!daily`)**:
+   - Dia 1: 3 | Dia 2: 4 | Dia 3: 5 | Dia 4: 6 | Dia 5: 7 | Dia 6+: 8 (teto).
+5. **Duelos e Taxas**:
+   - Duelo: Queima de 5% (*Aura Sink*) sobre o valor apostado.
+   - Doação: Taxa de 5% (mín. 1) para transferências `>= 20` auras.

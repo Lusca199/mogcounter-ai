@@ -1,0 +1,1247 @@
+<!-- Archetype: Suíço / Técnico-Industrial + Utilitário de Precisão (Dark matte OKLCH, neutros matizados, acento âmbar fosco único, hierarquia por fios 1px sem sopa de cards) -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ranking — MogCounter AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --hue: 255;
+            --bg: oklch(0.132 0.006 var(--hue));
+            --surface: oklch(0.168 0.007 var(--hue));
+            --surface-raised: oklch(0.205 0.008 var(--hue));
+            --surface-hover: oklch(0.194 0.008 var(--hue));
+            --border: oklch(0.258 0.008 var(--hue));
+            --border-strong: oklch(0.355 0.010 var(--hue));
+            --text: oklch(0.932 0.004 var(--hue));
+            --text-secondary: oklch(0.725 0.006 var(--hue));
+            --text-muted: oklch(0.575 0.006 var(--hue));
+            --accent: oklch(0.755 0.125 74);
+            --accent-dim: oklch(0.245 0.032 74);
+            --accent-border: oklch(0.475 0.075 74);
+            --accent-fg: oklch(0.145 0.012 74);
+            --positive: oklch(0.735 0.110 155);
+            --danger: oklch(0.700 0.135 25);
+            --danger-bg: oklch(0.195 0.030 25);
+            --danger-border: oklch(0.420 0.085 25);
+            --radius-sm: 4px;
+            --radius-md: 6px;
+            --radius-lg: 10px;
+            --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+            --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+            --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-sans);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        h1, h2, h3 {
+            margin: 0;
+            font-family: var(--font-display);
+            letter-spacing: -0.02em;
+            text-wrap: balance;
+        }
+
+        p {
+            margin: 0;
+            text-wrap: pretty;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .tabular {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mono {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .shell {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 0 24px 56px;
+        }
+
+        /* Barra de progresso discreta durante atualização */
+        .refresh-rail {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: transparent;
+            pointer-events: none;
+            z-index: 40;
+            overflow: hidden;
+        }
+
+        .refresh-rail.is-loading::after {
+            content: "";
+            display: block;
+            width: 34%;
+            height: 100%;
+            background: var(--accent);
+            animation: railSlide 1.1s var(--ease-out) infinite;
+        }
+
+        @keyframes railSlide {
+            from { transform: translateX(-110%); }
+            to { transform: translateX(310%); }
+        }
+
+        /* Topbar */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            color: var(--accent);
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .brand-title {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-sub {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-shrink: 0;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--positive);
+        }
+
+        .status-pill.is-offline {
+            color: var(--danger);
+        }
+
+        .status-pill.is-offline .status-dot {
+            background: var(--danger);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            font-family: var(--font-sans);
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1;
+            color: var(--text);
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            user-select: none;
+            transition:
+                background-color 140ms var(--ease-out),
+                border-color 140ms var(--ease-out),
+                color 140ms var(--ease-out),
+                transform 100ms var(--ease-out);
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--surface-raised);
+            border-color: var(--text-muted);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+
+        .btn svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+
+        .btn.is-loading svg {
+            animation: spinSlow 0.9s linear infinite;
+        }
+
+        @keyframes spinSlow {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Banner de erro */
+        .alert-banner {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 20px;
+            padding: 12px 14px;
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            border-radius: var(--radius-md);
+            color: var(--text);
+        }
+
+        .alert-banner[hidden] {
+            display: none;
+        }
+
+        .alert-body {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .alert-body svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            margin-top: 2px;
+            color: var(--danger);
+        }
+
+        .alert-title {
+            font-weight: 600;
+            color: var(--danger);
+            margin-right: 6px;
+        }
+
+        .alert-action {
+            flex-shrink: 0;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text);
+            background: transparent;
+            border: 1px solid var(--danger-border);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        .alert-action:hover {
+            background: oklch(0.24 0.035 25);
+        }
+
+        /* Cabeçalho da página + faixa única de métricas com divisórias 1px */
+        .page-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 28px 0 20px;
+        }
+
+        .page-head h1 {
+            font-size: 26px;
+            font-weight: 700;
+            line-height: 1.15;
+        }
+
+        .page-meta {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .overview-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 28px;
+        }
+
+        .overview-cell {
+            padding: 16px 20px;
+            border-right: 1px solid var(--border);
+            min-width: 0;
+        }
+
+        .overview-cell:first-child {
+            padding-left: 0;
+        }
+
+        .overview-cell:last-child {
+            border-right: none;
+            padding-right: 0;
+        }
+
+        .overview-label {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .overview-value {
+            font-family: var(--font-mono);
+            font-size: 22px;
+            font-weight: 600;
+            line-height: 1.1;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .overview-value.is-accent {
+            color: var(--accent);
+        }
+
+        /* Grid principal assimétrico */
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+            gap: 36px;
+            align-items: start;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-strong);
+        }
+
+        .section-head h2 {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            color: var(--text);
+        }
+
+        .section-caption {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Tabela densa de ranking */
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .ranking-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ranking-table thead th {
+            padding: 10px 12px;
+            text-align: left;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .ranking-table thead th.col-num,
+        .ranking-table tbody td.col-num {
+            text-align: right;
+        }
+
+        .ranking-table thead th.col-rank,
+        .ranking-table tbody td.col-rank {
+            width: 44px;
+            padding-left: 4px;
+            padding-right: 8px;
+            text-align: right;
+        }
+
+        .ranking-table tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background-color 120ms var(--ease-out);
+        }
+
+        .ranking-table tbody tr:hover {
+            background: var(--surface-hover);
+        }
+
+        .ranking-table tbody td {
+            padding: 11px 12px;
+            vertical-align: middle;
+        }
+
+        .rank-num {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .rank-num.is-top {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .player-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            padding: 2px 0;
+        }
+
+        .player-link:hover .player-name {
+            color: var(--accent);
+        }
+
+        .monogram {
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            background: var(--surface-raised);
+            border: 1px solid var(--border-strong);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .player-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .player-name {
+            font-weight: 500;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 220px;
+            transition: color 120ms var(--ease-out);
+        }
+
+        .bounty-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 6px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            line-height: 1.2;
+            color: var(--accent);
+            background: var(--accent-dim);
+            border: 1px solid var(--accent-border);
+            border-radius: var(--radius-sm);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tier-cell {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .tier-swatch {
+            width: 7px;
+            height: 7px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .aura-cell {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .aura-cell.is-negative {
+            color: var(--danger);
+        }
+
+        .muted-num {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Coluna lateral: Bounties e Ledger */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+            min-width: 0;
+        }
+
+        .list-rows {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .bounty-item {
+            border-bottom: 1px solid var(--border);
+        }
+
+        .bounty-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 6px;
+            transition: background-color 120ms var(--ease-out);
+        }
+
+        .bounty-link:hover {
+            background: var(--surface-hover);
+        }
+
+        .bounty-info {
+            min-width: 0;
+        }
+
+        .bounty-name {
+            display: block;
+            font-weight: 500;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bounty-sub {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .bounty-amount {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
+        /* Ledger */
+        .ledger-item {
+            padding: 11px 2px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .ledger-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .event-chip {
+            display: inline-block;
+            padding: 2px 6px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-secondary);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+        }
+
+        .ledger-delta {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .ledger-delta.is-pos {
+            color: var(--positive);
+        }
+
+        .ledger-delta.is-neg {
+            color: var(--danger);
+        }
+
+        .ledger-delta.is-zero {
+            color: var(--text-muted);
+        }
+
+        .ledger-desc {
+            font-size: 13px;
+            color: var(--text);
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+
+        .ledger-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 3px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .ledger-detail {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Estado vazio */
+        .empty-state {
+            padding: 28px 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .empty-state.is-primary {
+            padding: 40px 20px;
+            border: 1px dashed var(--border-strong);
+            border-radius: var(--radius-md);
+            margin-top: 16px;
+        }
+
+        .empty-title {
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .cmd-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .cmd-hint {
+            padding: 3px 8px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text);
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+        }
+
+        /* Estado de carregamento suave */
+        .workspace.is-loading {
+            opacity: 0.72;
+            transition: opacity 150ms var(--ease-out);
+        }
+
+        .is-hidden {
+            display: none;
+        }
+
+        @media (max-width: 960px) {
+            .workspace {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
+            .overview-strip {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .overview-cell:nth-child(2) {
+                border-right: none;
+                padding-right: 0;
+            }
+            .overview-cell:nth-child(3) {
+                padding-left: 0;
+                border-top: 1px solid var(--border);
+            }
+            .overview-cell:nth-child(4) {
+                border-top: 1px solid var(--border);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .shell {
+                padding: 0 16px 40px;
+            }
+            .topbar {
+                flex-wrap: wrap;
+                padding: 16px 0;
+            }
+            .page-head {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+                padding: 20px 0 16px;
+            }
+            .player-name {
+                max-width: 140px;
+            }
+            .alert-banner {
+                flex-direction: column;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="refresh-rail" id="refreshRail" aria-hidden="true"></div>
+
+    <div class="shell">
+        <header class="topbar">
+            <a href="/" class="brand" aria-label="MogCounter AI — Início">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                        <path d="M8 1.75 14 8 8 14.25 2 8 8 1.75Z"/>
+                        <path d="M8 5.25 10.6 8 8 10.75 5.4 8 8 5.25Z"/>
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <span class="brand-title">MogCounter</span>
+                    <span class="brand-sub">Painel de Aura · v4.0</span>
+                </span>
+            </a>
+
+            <div class="topbar-actions">
+                <span class="status-pill{% if not db_connected %} is-offline{% endif %}" id="dbStatus">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span id="dbStatusText">{% if db_connected %}Conectado{% else %}Banco indisponível{% endif %}</span>
+                </span>
+                <button type="button" class="btn" id="refreshBtn" aria-label="Atualizar ranking e histórico">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/>
+                        <path d="M13.5 2.5v3h-3"/>
+                    </svg>
+                    <span id="refreshBtnLabel">Atualizar</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="alert-banner" id="errorBanner" role="alert"{% if db_connected %} hidden{% endif %}>
+            <div class="alert-body">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 2.2 14.2 13H1.8L8 2.2Z"/>
+                    <path d="M8 6.2v3.3"/>
+                    <circle cx="8" cy="11.3" r="0.5" fill="currentColor" stroke="none"/>
+                </svg>
+                <div>
+                    <span class="alert-title" id="errorTitle">Banco de dados indisponível.</span>
+                    <span id="errorMessage">As consultas em tempo real estão suspensas. Verifique a conexão com o PostgreSQL e tente novamente.</span>
+                </div>
+            </div>
+            <button type="button" class="alert-action" id="retryBtn">Tentar novamente</button>
+        </div>
+
+        <main>
+            <div class="page-head">
+                <h1>Ranking de Aura</h1>
+                <span class="page-meta" id="lastUpdated">Visão geral do servidor</span>
+            </div>
+
+            <section class="overview-strip" aria-label="Resumo do servidor">
+                <div class="overview-cell">
+                    <div class="overview-label">Jogadores</div>
+                    <div class="overview-value" id="statPlayers">{{ overview.total_players }}</div>
+                </div>
+                <div class="overview-cell">
+                    <div class="overview-label">Aura total</div>
+                    <div class="overview-value" id="statAura">{{ overview.total_aura }}</div>
+                </div>
+                <div class="overview-cell">
+                    <div class="overview-label">Bounties ativos</div>
+                    <div class="overview-value{% if overview.active_bounties > 0 %} is-accent{% endif %}" id="statBounties">{{ overview.active_bounties }}</div>
+                </div>
+                <div class="overview-cell">
+                    <div class="overview-label">Eventos no ledger</div>
+                    <div class="overview-value" id="statEvents">{{ overview.total_events }}</div>
+                </div>
+            </section>
+
+            <div class="workspace" id="workspace">
+                <section aria-labelledby="heading-ranking">
+                    <div class="section-head">
+                        <h2 id="heading-ranking">Classificação</h2>
+                        <span class="section-caption" id="rankingCaption">
+                            {% if leaderboard %}{{ leaderboard|length }} exibido(s) · Top 25{% else %}Top 25 por aura{% endif %}
+                        </span>
+                    </div>
+
+                    <div id="rankingTableWrap" class="table-scroll{% if not leaderboard %} is-hidden{% endif %}">
+                        <table class="ranking-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-rank" scope="col">#</th>
+                                    <th scope="col">Jogador</th>
+                                    <th scope="col">Tier</th>
+                                    <th class="col-num" scope="col">Aura</th>
+                                    <th class="col-num" scope="col">Seq.</th>
+                                    <th class="col-num" scope="col">Mogs G/R</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rankingBody">
+                                {% for p in leaderboard %}
+                                <tr>
+                                    <td class="col-rank">
+                                        <span class="rank-num{% if loop.index <= 3 %} is-top{% endif %}">{{ loop.index }}</span>
+                                    </td>
+                                    <td>
+                                        <a class="player-link" href="/card/{{ p.user_id }}">
+                                            <span class="monogram" style="border-color: {{ p.tier.color_hex }}66;" aria-hidden="true">{{ p.user_name | initials }}</span>
+                                            <span class="player-meta">
+                                                <span class="player-name" title="{{ p.user_name }}">{{ p.user_name }}</span>
+                                                {% if p.bounty > 0 %}
+                                                <span class="bounty-tag mono">+{{ p.bounty }} bounty</span>
+                                                {% endif %}
+                                            </span>
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="tier-cell">
+                                            <span class="tier-swatch" style="background: {{ p.tier.color_hex }};" aria-hidden="true"></span>
+                                            <span>{{ p.tier.name }}</span>
+                                        </span>
+                                    </td>
+                                    <td class="col-num">
+                                        <span class="aura-cell{% if p.aura < 0 %} is-negative{% endif %}">{{ p.aura }}</span>
+                                    </td>
+                                    <td class="col-num">
+                                        <span class="muted-num">{{ p.win_streak }}</span>
+                                    </td>
+                                    <td class="col-num">
+                                        <span class="muted-num">{{ p.mogs_given }}/{{ p.mogs_received }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="rankingEmpty" class="empty-state is-primary{% if leaderboard %} is-hidden{% endif %}">
+                        <div class="empty-title">Nenhum jogador registrado ainda.</div>
+                        <p>Assim que alguém interagir com o bot no Discord, o ranking será preenchido automaticamente. Experimente:</p>
+                        <div class="cmd-list">
+                            <code class="cmd-hint">!mog @alvo</code>
+                            <code class="cmd-hint">!daily</code>
+                            <code class="cmd-hint">!perfil</code>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="sidebar">
+                    <section aria-labelledby="heading-bounties">
+                        <div class="section-head">
+                            <h2 id="heading-bounties">Recompensas</h2>
+                            <span class="section-caption" id="bountiesCaption">{{ bounties|length }} ativa(s)</span>
+                        </div>
+
+                        <ul id="bountiesList" class="list-rows{% if not bounties %} is-hidden{% endif %}">
+                            {% for b in bounties %}
+                            <li class="bounty-item">
+                                <a class="bounty-link" href="/card/{{ b.user_id }}">
+                                    <div class="bounty-info">
+                                        <span class="bounty-name" title="{{ b.user_name }}">{{ b.user_name }}</span>
+                                        <span class="bounty-sub">Aura atual: {{ b.aura }} · {{ b.tier.name }}</span>
+                                    </div>
+                                    <span class="bounty-amount">+{{ b.bounty }}</span>
+                                </a>
+                            </li>
+                            {% endfor %}
+                        </ul>
+
+                        <div id="bountiesEmpty" class="empty-state{% if bounties %} is-hidden{% endif %}">
+                            <p>Nenhuma recompensa ativa. Use <code class="cmd-hint">!bounty @alvo 10</code> no Discord para colocar uma cabeça a prêmio.</p>
+                        </div>
+                    </section>
+
+                    <section aria-labelledby="heading-ledger">
+                        <div class="section-head">
+                            <h2 id="heading-ledger">Ledger recente</h2>
+                            <span class="section-caption">Últimos 15</span>
+                        </div>
+
+                        <ul id="ledgerList" class="list-rows{% if not ledger %} is-hidden{% endif %}">
+                            {% for ev in ledger %}
+                            <li class="ledger-item">
+                                <div class="ledger-top">
+                                    <span class="event-chip">{{ ev.event_label }}</span>
+                                    <span class="ledger-delta{% if ev.delta > 0 %} is-pos{% elif ev.delta < 0 %} is-neg{% else %} is-zero{% endif %}">
+                                        {% if ev.delta > 0 %}+{{ ev.delta }}{% else %}{{ ev.delta }}{% endif %}
+                                    </span>
+                                </div>
+                                <div class="ledger-desc">
+                                    {{ ev.actor_name or "Sistema" }}{% if ev.target_name %} → {{ ev.target_name }}{% endif %}
+                                </div>
+                                <div class="ledger-foot">
+                                    <span class="ledger-detail" title="{{ ev.details }}">{{ ev.details if ev.details else "—" }}</span>
+                                    <span>{{ ev.time_label }}</span>
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+
+                        <div id="ledgerEmpty" class="empty-state{% if ledger %} is-hidden{% endif %}">
+                            <p>Nenhum evento registrado no ledger até o momento.</p>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        (() => {
+            const refreshBtn = document.getElementById('refreshBtn');
+            const retryBtn = document.getElementById('retryBtn');
+            const refreshBtnLabel = document.getElementById('refreshBtnLabel');
+            const refreshRail = document.getElementById('refreshRail');
+            const workspace = document.getElementById('workspace');
+            const lastUpdated = document.getElementById('lastUpdated');
+            const dbStatus = document.getElementById('dbStatus');
+            const dbStatusText = document.getElementById('dbStatusText');
+            const errorBanner = document.getElementById('errorBanner');
+            const errorTitle = document.getElementById('errorTitle');
+            const errorMessage = document.getElementById('errorMessage');
+
+            const statPlayers = document.getElementById('statPlayers');
+            const statAura = document.getElementById('statAura');
+            const statBounties = document.getElementById('statBounties');
+            const statEvents = document.getElementById('statEvents');
+
+            const rankingTableWrap = document.getElementById('rankingTableWrap');
+            const rankingBody = document.getElementById('rankingBody');
+            const rankingEmpty = document.getElementById('rankingEmpty');
+            const rankingCaption = document.getElementById('rankingCaption');
+
+            const bountiesList = document.getElementById('bountiesList');
+            const bountiesEmpty = document.getElementById('bountiesEmpty');
+            const bountiesCaption = document.getElementById('bountiesCaption');
+
+            const ledgerList = document.getElementById('ledgerList');
+            const ledgerEmpty = document.getElementById('ledgerEmpty');
+
+            const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+            function el(tag, className, text) {
+                const node = document.createElement(tag);
+                if (className) node.className = className;
+                if (text !== undefined && text !== null) node.textContent = String(text);
+                return node;
+            }
+
+            function safeColor(value) {
+                return HEX_RE.test(value || '') ? value : '#758299';
+            }
+
+            function initialsOf(name) {
+                const parts = String(name || '').trim().split(/[\s_\-.]+/).filter(Boolean);
+                if (!parts.length) return '?';
+                if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+                return (parts[0][0] + parts[1][0]).toUpperCase();
+            }
+
+            function formatDelta(delta) {
+                const n = Number(delta) || 0;
+                return n > 0 ? `+${n}` : String(n);
+            }
+
+            function setLoading(loading) {
+                refreshBtn.disabled = loading;
+                refreshBtn.classList.toggle('is-loading', loading);
+                refreshBtn.setAttribute('aria-busy', String(loading));
+                refreshBtnLabel.textContent = loading ? 'Atualizando...' : 'Atualizar';
+                refreshRail.classList.toggle('is-loading', loading);
+                workspace.classList.toggle('is-loading', loading);
+            }
+
+            function setDbState(connected, customError) {
+                dbStatus.classList.toggle('is-offline', !connected);
+                dbStatusText.textContent = connected ? 'Conectado' : 'Banco indisponível';
+                if (customError) {
+                    errorTitle.textContent = 'Falha ao atualizar dados.';
+                    errorMessage.textContent = customError;
+                    errorBanner.hidden = false;
+                } else if (!connected) {
+                    errorTitle.textContent = 'Banco de dados indisponível.';
+                    errorMessage.textContent = 'As consultas em tempo real estão suspensas. Verifique a conexão com o PostgreSQL e tente novamente.';
+                    errorBanner.hidden = false;
+                } else {
+                    errorBanner.hidden = true;
+                }
+            }
+
+            function renderRanking(players) {
+                rankingBody.replaceChildren();
+                const hasItems = players.length > 0;
+                rankingTableWrap.classList.toggle('is-hidden', !hasItems);
+                rankingEmpty.classList.toggle('is-hidden', hasItems);
+                rankingCaption.textContent = hasItems
+                    ? `${players.length} exibido(s) · Top 25`
+                    : 'Top 25 por aura';
+
+                players.forEach((p, idx) => {
+                    const tr = document.createElement('tr');
+                    const tier = p.tier || {};
+                    const tierColor = safeColor(tier.color_hex);
+
+                    const tdRank = el('td', 'col-rank');
+                    tdRank.appendChild(el('span', idx < 3 ? 'rank-num is-top' : 'rank-num', idx + 1));
+                    tr.appendChild(tdRank);
+
+                    const tdPlayer = document.createElement('td');
+                    const link = el('a', 'player-link');
+                    link.href = `/card/${encodeURIComponent(String(p.user_id))}`;
+
+                    const monogram = el('span', 'monogram', initialsOf(p.user_name));
+                    monogram.style.borderColor = `${tierColor}66`;
+                    monogram.setAttribute('aria-hidden', 'true');
+                    link.appendChild(monogram);
+
+                    const meta = el('span', 'player-meta');
+                    const nameSpan = el('span', 'player-name', p.user_name || 'Desconhecido');
+                    nameSpan.title = p.user_name || 'Desconhecido';
+                    meta.appendChild(nameSpan);
+
+                    const bounty = Number(p.bounty) || 0;
+                    if (bounty > 0) {
+                        meta.appendChild(el('span', 'bounty-tag mono', `+${bounty} bounty`));
+                    }
+                    link.appendChild(meta);
+                    tdPlayer.appendChild(link);
+                    tr.appendChild(tdPlayer);
+
+                    const tdTier = document.createElement('td');
+                    const tierCell = el('span', 'tier-cell');
+                    const swatch = el('span', 'tier-swatch');
+                    swatch.style.background = tierColor;
+                    swatch.setAttribute('aria-hidden', 'true');
+                    tierCell.appendChild(swatch);
+                    tierCell.appendChild(el('span', '', tier.name || 'Neutro'));
+                    tdTier.appendChild(tierCell);
+                    tr.appendChild(tdTier);
+
+                    const auraVal = Number(p.aura) || 0;
+                    const tdAura = el('td', 'col-num');
+                    tdAura.appendChild(el('span', auraVal < 0 ? 'aura-cell is-negative' : 'aura-cell', auraVal));
+                    tr.appendChild(tdAura);
+
+                    const tdStreak = el('td', 'col-num');
+                    tdStreak.appendChild(el('span', 'muted-num', Number(p.win_streak) || 0));
+                    tr.appendChild(tdStreak);
+
+                    const tdMogs = el('td', 'col-num');
+                    tdMogs.appendChild(el('span', 'muted-num', `${Number(p.mogs_given) || 0}/${Number(p.mogs_received) || 0}`));
+                    tr.appendChild(tdMogs);
+
+                    rankingBody.appendChild(tr);
+                });
+            }
+
+            function renderBounties(bounties) {
+                bountiesList.replaceChildren();
+                const hasItems = bounties.length > 0;
+                bountiesList.classList.toggle('is-hidden', !hasItems);
+                bountiesEmpty.classList.toggle('is-hidden', hasItems);
+                bountiesCaption.textContent = `${bounties.length} ativa(s)`;
+
+                bounties.forEach((b) => {
+                    const li = el('li', 'bounty-item');
+                    const a = el('a', 'bounty-link');
+                    a.href = `/card/${encodeURIComponent(String(b.user_id))}`;
+
+                    const info = el('div', 'bounty-info');
+                    const name = el('span', 'bounty-name', b.user_name || 'Desconhecido');
+                    name.title = b.user_name || 'Desconhecido';
+                    info.appendChild(name);
+                    info.appendChild(el('span', 'bounty-sub', `Aura atual: ${Number(b.aura) || 0} · ${(b.tier && b.tier.name) || 'Neutro'}`));
+
+                    a.appendChild(info);
+                    a.appendChild(el('span', 'bounty-amount', `+${Number(b.bounty) || 0}`));
+                    li.appendChild(a);
+                    bountiesList.appendChild(li);
+                });
+            }
+
+            function renderLedger(events) {
+                ledgerList.replaceChildren();
+                const hasItems = events.length > 0;
+                ledgerList.classList.toggle('is-hidden', !hasItems);
+                ledgerEmpty.classList.toggle('is-hidden', hasItems);
+
+                events.forEach((ev) => {
+                    const li = el('li', 'ledger-item');
+                    const top = el('div', 'ledger-top');
+                    top.appendChild(el('span', 'event-chip', ev.event_label || ev.event_type || 'Evento'));
+
+                    const delta = Number(ev.delta) || 0;
+                    const deltaClass = delta > 0 ? 'ledger-delta is-pos' : delta < 0 ? 'ledger-delta is-neg' : 'ledger-delta is-zero';
+                    top.appendChild(el('span', deltaClass, formatDelta(delta)));
+                    li.appendChild(top);
+
+                    const actor = ev.actor_name || 'Sistema';
+                    const descText = ev.target_name ? `${actor} → ${ev.target_name}` : actor;
+                    li.appendChild(el('div', 'ledger-desc', descText));
+
+                    const foot = el('div', 'ledger-foot');
+                    const detailText = ev.details || '—';
+                    const detail = el('span', 'ledger-detail', detailText);
+                    detail.title = detailText;
+                    foot.appendChild(detail);
+                    foot.appendChild(el('span', '', ev.time_label || '—'));
+                    li.appendChild(foot);
+
+                    ledgerList.appendChild(li);
+                });
+            }
+
+            async function refreshData() {
+                setLoading(true);
+                try {
+                    const [lbRes, ledgerRes] = await Promise.all([
+                        fetch('/api/leaderboard', { headers: { 'Accept': 'application/json' } }),
+                        fetch('/api/ledger?limit=15', { headers: { 'Accept': 'application/json' } }),
+                    ]);
+                    if (!lbRes.ok || !ledgerRes.ok) {
+                        throw new Error('O servidor respondeu com erro ao consultar os dados.');
+                    }
+                    const [lbData, ledgerData] = await Promise.all([lbRes.json(), ledgerRes.json()]);
+
+                    const connected = Boolean(lbData.db_connected && ledgerData.db_connected);
+                    setDbState(connected);
+
+                    const overview = lbData.overview || {};
+                    statPlayers.textContent = String(overview.total_players ?? 0);
+                    statAura.textContent = String(overview.total_aura ?? 0);
+                    const activeBounties = Number(overview.active_bounties ?? 0);
+                    statBounties.textContent = String(activeBounties);
+                    statBounties.classList.toggle('is-accent', activeBounties > 0);
+                    statEvents.textContent = String(overview.total_events ?? 0);
+
+                    renderRanking(Array.isArray(lbData.players) ? lbData.players : []);
+                    renderBounties(Array.isArray(lbData.bounties) ? lbData.bounties : []);
+                    renderLedger(Array.isArray(ledgerData.events) ? ledgerData.events : []);
+
+                    const now = new Date();
+                    lastUpdated.textContent = `Atualizado às ${now.toLocaleTimeString('pt-BR', { hour12: false })}`;
+                } catch (_err) {
+                    setDbState(false, 'Não foi possível atualizar os dados agora. Os valores exibidos foram mantidos.');
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            refreshBtn.addEventListener('click', refreshData);
+            retryBtn.addEventListener('click', refreshData);
+        })();
+    </script>
+</body>
+</html>

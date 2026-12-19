@@ -1,42 +1,52 @@
-# Arquitetura e Decisões Técnicas — MogCounter AI
+# Arquitetura e Decisões Técnicas — MogCounter AI v4.0
 
 > `#feitocomIA/continuedwithAI` · `#continuedwithAI`
 
-## Visão geral
+## 1. Visão Geral da Arquitetura
 
-O sistema roda em um **único processo assíncrono Python** (`asyncio`), executando simultaneamente:
-1. **Cliente Discord (`discord.py`)** conectado de saída via WebSocket/Gateway.
-2. **Servidor Web (`FastAPI` + `uvicorn`)** embarcado no `setup_hook()` do bot.
-3. **Camada de Dados (`database.py`)** com pool único `asyncpg` conectado ao PostgreSQL.
+O MogCounter AI v4.0 adota uma arquitetura modular em Python assíncrono (`asyncio`), unificando o bot do Discord, o Web Dashboard e a persistência em banco de dados em um único processo coordenado por pool compartilhado.
 
 ```text
 main.py
- ├── config.py              # Carregamento único de .env e parsing de variáveis
- ├── database.py            # Pool compartilhado asyncpg + transações FOR UPDATE
- ├── web_dashboard/main.py  # FastAPI (lifespan, /health, /, /card/{user_id})
+ ├── config.py              # Carregamento centralizado de .env
+ ├── database.py            # Pool asyncpg compartilhado + transações FOR UPDATE / isolamento de deadlock
+ ├── web_dashboard/
+ │    ├── main.py           # FastAPI (endpoints HTML e API JSON com sanitização rigorosa)
+ │    └── templates/        # Templates Jinja2 (leaderboard.html, index.html)
  ├── cogs/
- │    ├── pvp.py            # !mog, Reversal, triggers de áudio/imagem
- │    ├── duelo.py          # !duelo com discord.ui.View e Aura Sink (5%)
- │    ├── economia.py       # !cassino
- │    ├── info.py           # !perfil (2D + link 3D), !ranking, !att
- │    └── eventos.py        # on_ready, on_command_error, parser do bot Rollem
- └── utils/
-      ├── audio.py          # Invasão de voz via FFmpegPCMAudio (timeout 30s)
-      └── image.py          # Renderização Pillow em thread separada (asyncio.to_thread)
+ │    ├── loja.py           # Sistema de Loja, Mochila e Inventário (Escudo 2h, Amuleto Crítico, Moeda Viciada)
+ │    ├── pvp.py            # !mog, Reversal, Bounties e eventos de aura
+ │    ├── duelo.py          # Duelo Rápido / Tático MD3 com Aura Sink de 5%
+ │    ├── economia.py       # !cassino e transações
+ │    ├── info.py           # Comandos informais, perfil e ranking
+ │    └── eventos.py        # Ouvintes de eventos e integração Rollem
+ ├── utils/
+ │    ├── tiers.py          # Pure business logic, tiers de aura (Sovereign a Obliterated) e catálogo de preços
+ │    ├── image.py          # Gerador de MogCard 2D (Pillow, fontes portáteis e avatares aiohttp)
+ │    └── audio.py          # Invasão de canais de voz via FFmpeg
+ └── tests/                 # Suíte de testes unitários (stdlib unittest)
 ```
 
-## Decisões arquiteturais adotadas
+---
 
-1. **Ordem determinística de bootstrap**: `config.py` é o primeiro módulo importado em `main.py`, eliminando o bug anterior em que `web_dashboard/main.py` lia `DATABASE_URL` como `None` antes do `load_dotenv()`.
-2. **Pool único e encerramento limpo**: `database.init_db()` é idempotente e cria todas as tabelas (`mogs`, `daily_farms`, `user_preferences`). `MogCounterBot.close()` sinaliza parada ao `uvicorn` e fecha o pool via `database.close_db()`.
-3. **Concorrência segura em saldo**: operações que alteram Aura (`process_mog`, `add_mog`, `process_cassino`, `process_daily_farm`, `process_duel`) utilizam transações com `SELECT ... FOR UPDATE`.
-4. **CPU-bound fora do event loop**: a geração de PNG no Pillow roda via `asyncio.to_thread()`, mantendo o heartbeat do Discord e o FastAPI responsivos.
-5. **Independência de provedor**: removido todo acoplamento ao Railway (`scripts/`, `deployments.json`, `generate_runner.py`, `run_reset.sh`, URL hardcoded no `!perfil`). O projeto roda igualmente em Docker local, VPS ou qualquer PaaS.
-6. **Privacidade por padrão**: `.gitignore` bloqueia `.env`, `*.pdf`, `*.log` e `logs.*.json` para prevenir commits acidentais de documentos pessoais ou dumps.
+## 2. Schema Completo do PostgreSQL
 
-## Schema do PostgreSQL
+- **`mogs`**: `user_id` (TEXT PK), `user_name` (TEXT), `aura` (INTEGER), `peak_aura` (INTEGER), `win_streak` (INTEGER), `best_streak` (INTEGER), `mogs_given` (INTEGER), `mogs_received` (INTEGER), `duels_won` (INTEGER), `duels_lost` (INTEGER), `bounty` (INTEGER), `shield_expires_at` (TIMESTAMP).
+- **`user_items`**: `id` (SERIAL PK), `user_id` (TEXT), `item_key` (TEXT), `quantity` (INTEGER), `expires_at` (TIMESTAMP).
+- **`aura_ledger`**: `id` (SERIAL PK), `created_at` (TIMESTAMP), `event_type` (TEXT), `actor_id` (TEXT), `actor_name` (TEXT), `target_id` (TEXT), `target_name` (TEXT), `delta` (INTEGER), `details` (TEXT).
+- **`user_preferences`**: `user_id` (TEXT PK), `card_color` (TEXT), `background_url` (TEXT).
+- **`season_history`**: `season_id` (INTEGER), `created_at` (TIMESTAMP), `user_id` (TEXT), `user_name` (TEXT), `aura` (INTEGER), `rank` (INTEGER).
 
-- `mogs (user_id TEXT PK, user_name TEXT, aura INTEGER DEFAULT 0)`
-- `daily_farms (user_id TEXT, farm_date DATE, farm_count INTEGER DEFAULT 0, PK(user_id, farm_date))`
-- `user_preferences (user_id TEXT PK, card_color TEXT, background_url TEXT)`
-- `season_history (season_id INTEGER, created_at TIMESTAMP, user_id TEXT, user_name TEXT, aura INTEGER, rank INTEGER)` — criada sob demanda por `reset_season.py`.
+---
+
+## 3. Ordem de Bloqueio Deadlock-Free
+
+Para transações envolvendo múltiplos usuários (ex: `!mog`, `!duelo`, `!doar`), o banco ordena rigorosamente os IDs em ordem alfabética ou numérica antes de executar `SELECT ... FOR UPDATE`, eliminando qualquer possibilidade de deadlock em concorrência pesada.
+
+---
+
+## 4. Engenharia de Interface Anti-Vibecode (UI Craft)
+
+- **Tokens OKLCH & Cores Neutras Matizadas**: Paleta de fundo escuro fosco (`#0f1115`, `#15171d`) com acentos funcionais de alta legibilidade.
+- **UI Stack de 5 Estados**: Tratamento robusto de Ideal, Empty, Loading, Partial e Error em todos os componentes visuais.
+- **Segurança XSS e CSS-Injection**: Validação estrita de cores hexadecimais (`_HEX_COLOR_RE`) e URLs seguras HTTPS (`_UNSAFE_URL_CHARS_RE`).
