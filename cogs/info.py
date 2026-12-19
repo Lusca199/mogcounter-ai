@@ -71,7 +71,7 @@ class Info(commands.Cog):
             "• **Sistema de Tiers:** Evolua de *Obliterated* até *Sovereign* com badges e cores dinâmicas.",
             "• **Loja & Inventário (`!loja`, `!comprar`, `!mochila`):** Escudo de Aura (2h), Amuleto Crítico e Moeda Viciada.",
             "• **Bounties (`!bounty`, `!bounties`):** Coloque recompensas na cabeça de alvos para quem moggar primeiro.",
-            "• **Duelo Tático MD3 (`!duelo`):** Escolha entre Duelo Rápido (50/50) ou Duelo Tático (Ataque / Finta / Guarda).",
+            "• **Duelo Direto (`!duelo`):** Desafio 1v1 rápido (Aceitar/Rejeitar) com taxa de queima de 5% e registro no ledger.",
             "• **Economia & Ledger (`!daily`, `!doar`, `!historico`, `!temporadas`):** Sequência diária progressiva, transferências com taxa, histórico auditável e Hall da Fama.",
             "• **Card Personalizado (`!customizar`):** Configure a cor HEX e imagem de fundo do seu MogCard 3D.",
         ]
@@ -295,7 +295,7 @@ class Info(commands.Cog):
                 "`!mog @usuario` — Rouba aura do alvo (cooldown 15s; risco de Reversal; Escudo bloqueia)\n"
                 "`!bounty @usuario <valor>` — Coloca recompensa pela cabeça do alvo (mín. 5 Aura)\n"
                 "`!bounties` — Lista as recompensas ativas no servidor\n"
-                "`!duelo @usuario <valor>` — Desafia para Duelo Rápido (50/50) ou Tático (MD3)"
+                "`!duelo @usuario <valor>` — Desafia para um duelo direto 1v1 (50/50, taxa de 5%)"
             ),
             inline=False,
         )

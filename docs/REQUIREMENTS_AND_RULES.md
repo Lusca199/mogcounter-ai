@@ -6,7 +6,7 @@
 
 - **RF01 — PvP de Aura (`!mog`)**: Roubo proporcional de aura com suporte a chance de Reversal e Crítico (10% base / 35% com amuleto).
 - **RF02 — Bounties de Aura (`!bounty`, `!bounties`)**: Sistema de recompensas pela cabeça de usuários com valor mínimo de 5.
-- **RF03 — Duelo 1v1 (`!duelo`)**: Desafios rápidos ou táticos MD3 com queima de 5% (*Aura Sink*).
+- **RF03 — Duelo 1v1 (`!duelo`)**: Desafio direto (Aceitar/Rejeitar, 50/50) com queima de 5% (*Aura Sink*).
 - **RF04 — Cassino (`!cassino`)**: Aposta 50/50 (ou 60/40 com *Moeda Viciada*), com chance de jackpot de 2.5x.
 - **RF05 — Sistema Diário (`!daily`)**: Recompensa diária progressiva por sequência (*streak* de dia 1 = 3 até o teto de dia 6+ = 8).
 - **RF06 — Transferência de Aura (`!doar`)**: Doação entre usuários com taxa de 5% para valores `>= 20` (mínimo 1 de taxa).

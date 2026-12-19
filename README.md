@@ -19,7 +19,7 @@ O MogCounter AI v4.0 traz uma arquitetura robusta dividida em módulos limpos, c
 | `!mog @usuario` | Rouba aura de outro usuário com base na diferença e chance de crítico/reversal. |
 | `!bounty [@usuario]` | Consulta ou define uma recompensa (*bounty*) em aura pela cabeça de um usuário (mínimo 5). |
 | `!bounties` | Lista todos os bounties ativos no servidor ordenados por valor. |
-| `!duelo [@usuario] <valor>` | Desafia um oponente para um Duelo (modo Rápido ou Tático MD3 com Aura Sink de 5%). |
+| `!duelo @usuario <valor>` | Desafia um oponente para um duelo direto 1v1 (Aceitar/Rejeitar, 50/50 com Aura Sink de 5%). |
 | `!cassino <valor \| all>` | Jogo de azar 50/50 (ou 60/40 com *Moeda Viciada*) com multiplicadores de jackpot. |
 | `!daily` | Coleta a recompensa diária com bônus de sequência (*streak* +3 até 8 max). |
 | `!doar @usuario <valor>` | Transfere aura para outro jogador (taxa de 5% para valores >= 20, mín. 1). |
@@ -40,7 +40,7 @@ O MogCounter AI v4.0 traz uma arquitetura robusta dividida em módulos limpos, c
 
 O Web Dashboard roda em FastAPI na porta `8080` e expõe interfaces HTML e endpoints JSON:
 
-- **`GET /`**: Home e Leaderboard interativo com visual técnico-industrial e glassmorphism.
+- **`GET /`**: Home e Leaderboard interativo com visual técnico-industrial em dark mode fosco (OKLCH).
 - **`GET /card/{user_id}`**: Visualizador do MogCard 2D/3D do jogador com estatísticas completas.
 - **`GET /health`**: Endpoint de saúde da aplicação (`{"status": "ok", "db_connected": true/false}`).
 - **`GET /api/leaderboard`**: Retorna os principais jogadores, bounties ativos e visão geral em JSON.
