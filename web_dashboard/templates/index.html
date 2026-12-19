@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MogCard - {{ user_name }}</title>
+    <style>
+        :root {
+            --color1: #fbbf24;
+            --color2: #f59e0b;
+            --char: url('{{ bg_url if bg_url else "https://i.pinimg.com/736x/8f/c9/28/8fc928929dcce48c2c8f0e0db1c52119.jpg" }}');
+            --primary: {{ card_color if card_color else "#3b82f6" }};
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #111;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            perspective: 1000px;
+        }
+        .card {
+            width: 320px;
+            height: 440px;
+            position: relative;
+            transform-style: preserve-3d;
+            border-radius: 20px;
+            transition: transform 0.1s;
+            cursor: pointer;
+            box-shadow: 0 0 15px var(--primary);
+        }
+        .card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: 
+                linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 50%),
+                var(--char) center/cover;
+            box-shadow: inset 0 0 0 5px var(--primary);
+            z-index: 1;
+        }
+        /* Hologram Glare Effect */
+        .card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(circle at var(--x) var(--y), rgba(255,255,255,0.8) 0%, transparent 60%);
+            mix-blend-mode: color-dodge;
+            opacity: 0;
+            transition: opacity 0.5s;
+            z-index: 3;
+            pointer-events: none;
+        }
+        .card:hover::after {
+            opacity: 1;
+        }
+        .content {
+            position: absolute;
+            inset: 15px;
+            z-index: 2;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.1);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 10px;
+        }
+        .header h2 {
+            margin: 0;
+            font-size: 1.3rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            background: linear-gradient(to right, #fff, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            object-fit: cover;
+        }
+        .hp {
+            font-weight: bold; 
+            color: #ff4757;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .hp span { font-size: 0.7rem; color: #aaa; }
+        
+        .art-container {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .type-badge {
+            width: 80px; 
+            height: 80px; 
+            border-radius: 50%; 
+            border: 3px solid var(--primary); 
+            background: rgba(0,0,0,0.5); 
+            display:flex; 
+            justify-content:center; 
+            align-items:center; 
+            font-size: 2.5rem;
+            box-shadow: 0 0 20px var(--primary);
+            backdrop-filter: blur(10px);
+        }
+
+        .stats {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.05);
+            padding: 8px 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--color1);
+        }
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--color1);
+        }
+        .flavor-text {
+            font-size: 0.85rem;
+            font-style: italic;
+            color: #aaa;
+            text-align: center;
+            margin-top: 15px;
+            min-height: 40px;
+        }
+
+        /* Foil Texture Overlay */
+        .holo-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            border-radius: 20px;
+            background-image: url("https://simey-me.github.io/pokemon-cards-css/assets/illusion.webp");
+            background-size: cover;
+            background-blend-mode: color-dodge;
+            mix-blend-mode: color-dodge;
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+        }
+        .card:hover .holo-overlay {
+            opacity: 0.3;
+            animation: holoScroll 5s infinite linear;
+        }
+        @keyframes holoScroll {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 100% 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card" id="card" style="--x: 50%; --y: 50%;">
+        <div class="holo-overlay" id="holo"></div>
+        <div class="content">
+            <div class="header">
+                <h2>{{ user_name }}</h2>
+                <div class="hp"><span>AURA</span> {{ aura }}</div>
+            </div>
+            
+            <div class="art-container">
+                <div class="type-badge">
+                    {% if aura > 100 %}👑
+                    {% elif aura > 50 %}🔥
+                    {% elif aura > 0 %}⚡
+                    {% elif aura < -20 %}💀
+                    {% elif aura < 0 %}🧊
+                    {% else %}👁️
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-row">
+                    <span>Ranking Global</span>
+                    <span class="stat-value">#{{ rank }}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Aura de Combate</span>
+                    <span class="stat-value" style="color: var(--color2);">{{ aura }}</span>
+                </div>
+            </div>
+            <div class="flavor-text">
+                {% if aura > 100 %}"Uma divindade que distorce a realidade à sua volta. O mog supremo."
+                {% elif aura > 50 %}"Seu queixo rasga os céus. A aura emana como fogo abrasador."
+                {% elif aura > 0 %}"Um guerreiro formidável. A caçada pela aura perfeita continua."
+                {% elif aura < -20 %}"Atestado de Óbito de Aura. Completamente esfarelado pelo sistema."
+                {% elif aura < 0 %}"Vítima de Olhos de Presa. A aura está congelada no abismo beta."
+                {% else %}"Neutro. Um mero espectador no tribunal do mewing."
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const card = document.getElementById('card');
+
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left; // x position within the element.
+            const y = e.clientY - rect.top;  // y position within the element.
+            
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = ((y - centerY) / centerY) * -20; // Max 20deg tilt
+            const rotateY = ((x - centerX) / centerX) * 20;
+            
+            // Apply 3D rotation
+            card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            
+            // Adjust holographic glare tracking mouse
+            card.style.setProperty('--x', `${x}px`);
+            card.style.setProperty('--y', `${y}px`);
+        });
+
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'rotateX(0) rotateY(0)';
+            card.style.setProperty('--x', `50%`);
+            card.style.setProperty('--y', `50%`);
+        });
+    </script>
+</body>
+</html>

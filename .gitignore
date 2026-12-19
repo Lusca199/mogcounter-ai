@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+
+# Segredos e variáveis locais
+.env
+.env.*
+!.env.example
+
+# Bancos locais / logs / arquivos temporários
+*.db
+*.sqlite
+*.log
+logs.*.json
+
+# Documentos pessoais (proteção extra contra vazamento acidental)
+*.pdf
