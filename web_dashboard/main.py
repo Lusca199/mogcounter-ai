@@ -7,14 +7,16 @@ import re
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 
 import database
-from utils.tiers import get_aura_tier
+from utils.tiers import CARD_FINISHES, CARD_OPACITIES, TAGLINE_MAX_LEN, get_aura_tier
 
 _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 _UNSAFE_URL_CHARS_RE = re.compile(r"[\s\"'()<>\\`\x00-\x1f\x7f]")
+_LOCAL_BG_BLOB_RE = re.compile(r"^/api/card/[0-9A-Za-z_\-]+/bg(\?v=[0-9]+)?$")
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]+")
 
 _EVENT_LABELS = {
     "mog": "Mog",
@@ -54,6 +56,21 @@ def _sanitize_https_url(value: str | None) -> str:
     if parsed.scheme.lower() != "https" or not parsed.netloc:
         return ""
     return candidate
+
+
+def _sanitize_bg_url(value: str | None) -> str:
+    candidate = (value or "").strip()
+    if _LOCAL_BG_BLOB_RE.match(candidate):
+        return candidate
+    return _sanitize_https_url(candidate)
+
+
+def _sanitize_tagline(value: str | None) -> str:
+    if not value:
+        return ""
+    cleaned = _CONTROL_CHARS_RE.sub(" ", str(value))
+    collapsed = " ".join(cleaned.split())
+    return collapsed[:TAGLINE_MAX_LEN].strip()
 
 
 def _format_event_time(value) -> str:
@@ -109,6 +126,7 @@ def _enrich_player(row: dict) -> dict:
     tier = get_aura_tier(int(row.get("aura") or 0))
     return {
         **row,
+        "avatar_url": _sanitize_https_url(row.get("avatar_url")),
         "tier": {
             "key": tier["key"],
             "name": tier["name"],
@@ -128,6 +146,18 @@ def _serialize_card_data(user_id: str, card: dict, avatar_url: str = "") -> dict
         "color_hex": raw_tier["color_hex"],
         "flavor": raw_tier["flavor"],
     }
+    raw_custom = (card.get("custom_color") if card.get("custom_color") is not None else card.get("card_color")) or ""
+    raw_custom = str(raw_custom).strip()
+    custom_color = raw_custom.lower() if _HEX_COLOR_RE.match(raw_custom) else ""
+    effective_color = custom_color or tier["color_hex"].lower()
+
+    finish = card.get("finish") if card.get("finish") in CARD_FINISHES else "matte"
+    bg_opacity = card.get("bg_opacity") if card.get("bg_opacity") in CARD_OPACITIES else "subtle"
+    bg_opacity_value = CARD_OPACITIES[bg_opacity]
+    tagline = _sanitize_tagline(card.get("tagline"))
+    bg_url = _sanitize_bg_url(card.get("bg_url"))
+    safe_avatar = _sanitize_https_url(avatar_url) or _sanitize_https_url(card.get("avatar_url"))
+
     return {
         "found": bool(card.get("found")),
         "user_id": str(card.get("user_id") or user_id),
@@ -144,9 +174,18 @@ def _serialize_card_data(user_id: str, card: dict, avatar_url: str = "") -> dict
         "bounty": int(card.get("bounty") or 0),
         "shield_active": bool(card.get("shield_active")),
         "daily_streak": int(card.get("daily_streak") or 0),
-        "card_color": _sanitize_hex_color(card.get("card_color"), tier["color_hex"]),
-        "bg_url": _sanitize_https_url(card.get("bg_url")),
-        "avatar_url": _sanitize_https_url(avatar_url),
+        "card_color": effective_color,
+        "custom_color": custom_color,
+        "bg_url": bg_url,
+        "has_bg_blob": bool(card.get("has_bg_blob")),
+        "finish": finish,
+        "finish_label": CARD_FINISHES[finish]["label"],
+        "bg_opacity": bg_opacity,
+        "bg_opacity_value": bg_opacity_value,
+        "tagline": tagline,
+        "finishes_catalog": CARD_FINISHES,
+        "opacities_catalog": CARD_OPACITIES,
+        "avatar_url": safe_avatar,
         "tier": tier,
         "recent_events": [_serialize_event(ev) for ev in (card.get("recent_events") or [])],
     }
@@ -230,6 +269,27 @@ async def api_card(user_id: str, avatar: str | None = None):
     payload = _serialize_card_data(user_id, raw_card, avatar_url=avatar or "")
     payload["db_connected"] = database.pool is not None
     return payload
+
+
+@app.get("/api/card/{user_id}/bg")
+async def api_card_bg(user_id: str):
+    getter = getattr(database, "get_card_bg_blob", None)
+    if getter is None:
+        return JSONResponse({"detail": "Background not found"}, status_code=404)
+    blob_res = await getter(user_id)
+    if not blob_res:
+        return JSONResponse({"detail": "Background not found"}, status_code=404)
+    blob_bytes, mime = blob_res
+    if not blob_bytes:
+        return JSONResponse({"detail": "Background not found"}, status_code=404)
+    return Response(
+        content=blob_bytes,
+        media_type=mime or "image/webp",
+        headers={
+            "Cache-Control": "public, max-age=300",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @app.get("/api/ledger", response_class=JSONResponse)

@@ -30,7 +30,7 @@ O MogCounter AI v4.0 traz uma arquitetura robusta dividida em módulos limpos, c
 | `!ranking` | Exibe o Top 10 de Aura do servidor. |
 | `!historico [@usuario]` | Exibe o ledger de eventos recentes de aura, duelos e transações. |
 | `!temporadas` | Consulta o status da temporada atual e histórico de resets. |
-| `!customizar <cor/fundo>` | Permite personalizar a cor de destaque ou imagem de fundo do seu MogCard. |
+| `!customizar [opções]` | Personaliza o MogCard 2D/3D: `cor <#hex\|tier>`, `fundo <https://...\|clear>` ou anexo WebP, `finish <matte\|anodized\|grid\|halftone>`, `opacidade <sutil\|media\|forte>`, `tag <texto\|clear>` ou `reset`. |
 | `!ajuda` | Lista todos os comandos disponíveis no bot. |
 | `!att` | Exibe o changelog atualizado da versão. |
 
@@ -41,10 +41,11 @@ O MogCounter AI v4.0 traz uma arquitetura robusta dividida em módulos limpos, c
 O Web Dashboard roda em FastAPI na porta `8080` e expõe interfaces HTML e endpoints JSON:
 
 - **`GET /`**: Home e Leaderboard interativo com visual técnico-industrial em dark mode fosco (OKLCH).
-- **`GET /card/{user_id}`**: Visualizador do MogCard 2D/3D do jogador com estatísticas completas.
+- **`GET /card/{user_id}`**: Visualizador do MogCard 3D tátil (mouse e touch mobile) com 4 acabamentos físicos (`matte`, `anodized`, `grid`, `halftone`), estatísticas completas e **Bancada de Simulação Live** (preview em tempo real sem OAuth2 + gerador de comando `!customizar`).
 - **`GET /health`**: Endpoint de saúde da aplicação (`{"status": "ok", "db_connected": true/false}`).
-- **`GET /api/leaderboard`**: Retorna os principais jogadores, bounties ativos e visão geral em JSON.
-- **`GET /api/card/{user_id}`**: Retorna os dados completos do card e eventos do usuário em JSON.
+- **`GET /api/leaderboard`**: Retorna os principais jogadores (com `avatar_url` persistido), bounties ativos e visão geral em JSON.
+- **`GET /api/card/{user_id}`**: Retorna os dados completos do card, preferências visuais (`card_color`, `custom_color`, `finish`, `bg_opacity`, `tagline`) e eventos do usuário em JSON.
+- **`GET /api/card/{user_id}/bg`**: Serve o fundo personalizado convertido em `WebP` (`360×500`) persistido no PostgreSQL, evitando expiração de links do CDN do Discord.
 - **`GET /api/ledger`**: Retorna o histórico recente de eventos do servidor (filtrável por `user_id`).
 
 ---

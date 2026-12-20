@@ -2,11 +2,15 @@
 
 import datetime
 import random
+import re
 import asyncpg
 
 import config
 from utils.tiers import (
+    CARD_FINISHES,
+    CARD_OPACITIES,
     SHOP_ITEMS,
+    TAGLINE_MAX_LEN,
     calculate_daily_reward,
     calculate_duel_tax,
     calculate_mog_steal,
@@ -34,6 +38,16 @@ _MOGS_NEW_COLUMNS = (
     "ALTER TABLE mogs ADD COLUMN IF NOT EXISTS bounty INTEGER DEFAULT 0",
     "ALTER TABLE mogs ADD COLUMN IF NOT EXISTS last_daily DATE DEFAULT NULL",
     "ALTER TABLE mogs ADD COLUMN IF NOT EXISTS daily_streak INTEGER DEFAULT 0",
+    "ALTER TABLE mogs ADD COLUMN IF NOT EXISTS avatar_url TEXT DEFAULT ''",
+)
+
+_PREFS_NEW_COLUMNS = (
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS finish TEXT DEFAULT 'matte'",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS bg_opacity TEXT DEFAULT 'subtle'",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS tagline TEXT DEFAULT ''",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS bg_blob BYTEA DEFAULT NULL",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS bg_mime TEXT DEFAULT ''",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS bg_updated_at TIMESTAMPTZ DEFAULT NULL",
 )
 
 
@@ -80,6 +94,8 @@ async def init_db() -> asyncpg.Pool | None:
                 background_url TEXT
             )
         """)
+        for ddl in _PREFS_NEW_COLUMNS:
+            await db.execute(ddl)
         await db.execute("""
             CREATE TABLE IF NOT EXISTS user_items (
                 user_id TEXT NOT NULL,
@@ -1079,41 +1095,275 @@ async def process_duel(
             }
 
 
+def _clean_tagline(val: str | None) -> str:
+    """Remove quebras de linha/controle, colapsa espaços e limita a TAGLINE_MAX_LEN."""
+    if not val:
+        return ""
+    cleaned = re.sub(r"[\x00-\x1f\x7f]+", " ", str(val))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned[:TAGLINE_MAX_LEN].rstrip()
+
+
+def _default_card_preferences(uid: str) -> dict:
+    return {
+        "user_id": uid,
+        "card_color": "",
+        "background_url": "",
+        "has_bg_blob": False,
+        "bg_version": 0,
+        "finish": "matte",
+        "bg_opacity": "subtle",
+        "tagline": "",
+    }
+
+
+def _prefs_row_to_dict(uid: str, row: asyncpg.Record | None) -> dict:
+    prefs = _default_card_preferences(uid)
+    if not row:
+        return prefs
+
+    finish = row["finish"]
+    bg_opacity = row["bg_opacity"]
+    has_bg_blob = bool(row["has_bg_blob"])
+    bg_updated_at = row["bg_updated_at"]
+
+    prefs["card_color"] = row["card_color"] or ""
+    prefs["background_url"] = row["background_url"] or ""
+    prefs["has_bg_blob"] = has_bg_blob
+    prefs["bg_version"] = (
+        int(bg_updated_at.timestamp())
+        if has_bg_blob and bg_updated_at is not None
+        else 0
+    )
+    prefs["finish"] = finish if finish in CARD_FINISHES else "matte"
+    prefs["bg_opacity"] = bg_opacity if bg_opacity in CARD_OPACITIES else "subtle"
+    prefs["tagline"] = _clean_tagline(row["tagline"])
+    return prefs
+
+
+async def update_user_avatar(user_id, user_name: str, avatar_url: str) -> None:
+    """Atualiza o avatar_url de um usuário já existente em mogs sem criar novos registros."""
+    url = (avatar_url or "").strip()
+    if pool is None or not url or not url.startswith("https://"):
+        return
+
+    async with pool.acquire() as db:
+        await db.execute(
+            "UPDATE mogs SET avatar_url = $2 WHERE user_id = $1",
+            str(user_id),
+            url,
+        )
+
+
+async def get_card_preferences(user_id) -> dict:
+    """Retorna as preferências visuais do card de um usuário (com defaults semânticos)."""
+    uid = str(user_id)
+    if pool is None:
+        return _default_card_preferences(uid)
+
+    async with pool.acquire() as db:
+        row = await db.fetchrow(
+            """
+            SELECT
+                card_color,
+                background_url,
+                finish,
+                bg_opacity,
+                tagline,
+                (bg_blob IS NOT NULL) AS has_bg_blob,
+                bg_updated_at
+            FROM user_preferences
+            WHERE user_id = $1
+            """,
+            uid,
+        )
+        return _prefs_row_to_dict(uid, row)
+
+
+async def get_card_bg_blob(user_id) -> tuple[bytes, str] | None:
+    """Retorna (bytes, mime_type) da imagem de fundo persistida no banco, se existir."""
+    if pool is None:
+        return None
+
+    uid = str(user_id)
+    async with pool.acquire() as db:
+        row = await db.fetchrow(
+            "SELECT bg_blob, bg_mime FROM user_preferences "
+            "WHERE user_id = $1 AND bg_blob IS NOT NULL",
+            uid,
+        )
+        if not row or row["bg_blob"] is None:
+            return None
+        return (bytes(row["bg_blob"]), row["bg_mime"] or "image/webp")
+
+
 async def update_card_preferences(
-    user_id, card_color: str | None = None, background_url: str | None = None
+    user_id,
+    card_color: str | None = None,
+    background_url: str | None = None,
+    finish: str | None = None,
+    bg_opacity: str | None = None,
+    tagline: str | None = None,
+    bg_blob: bytes | None = None,
+    bg_mime: str | None = None,
+    clear_bg_blob: bool = False,
 ) -> dict:
     """Atualiza preferências visuais do card preservando campos omitidos (None)."""
     uid = str(user_id)
     if pool is None:
-        return {
-            "user_id": uid,
-            "card_color": card_color or "#3b82f6",
-            "background_url": background_url or "",
-        }
+        res = _default_card_preferences(uid)
+        if card_color is not None:
+            res["card_color"] = card_color.strip().lower()
+        if background_url is not None and bg_blob is None:
+            res["background_url"] = background_url.strip()
+        if finish is not None:
+            res["finish"] = finish if finish in CARD_FINISHES else "matte"
+        if bg_opacity is not None:
+            res["bg_opacity"] = bg_opacity if bg_opacity in CARD_OPACITIES else "subtle"
+        if tagline is not None:
+            res["tagline"] = _clean_tagline(tagline)
+        return res
 
-    update_color = card_color is not None
-    update_bg = background_url is not None
     async with pool.acquire() as db:
-        row = await db.fetchrow(
-            """
-            INSERT INTO user_preferences (user_id, card_color, background_url)
-            VALUES ($1, $2, $3)
-            ON CONFLICT (user_id) DO UPDATE SET
-                card_color = CASE WHEN $4 THEN $2 ELSE user_preferences.card_color END,
-                background_url = CASE WHEN $5 THEN $3 ELSE user_preferences.background_url END
-            RETURNING user_id, card_color, background_url
-            """,
-            uid,
-            card_color,
-            background_url,
-            update_color,
-            update_bg,
-        )
-        return {
-            "user_id": row["user_id"],
-            "card_color": row["card_color"] or "#3b82f6",
-            "background_url": row["background_url"] or "",
-        }
+        async with db.transaction():
+            await db.execute(
+                """
+                INSERT INTO user_preferences (user_id, card_color, background_url, finish, bg_opacity, tagline)
+                VALUES ($1, '', '', 'matte', 'subtle', '')
+                ON CONFLICT (user_id) DO NOTHING
+                """,
+                uid,
+            )
+            current = await db.fetchrow(
+                """
+                SELECT
+                    card_color,
+                    background_url,
+                    finish,
+                    bg_opacity,
+                    tagline,
+                    (bg_blob IS NOT NULL) AS has_bg_blob,
+                    bg_updated_at
+                FROM user_preferences
+                WHERE user_id = $1
+                FOR UPDATE
+                """,
+                uid,
+            )
+            cur_prefs = _prefs_row_to_dict(uid, current)
+
+            new_color = (
+                card_color.strip().lower()
+                if card_color is not None
+                else cur_prefs["card_color"]
+            )
+            new_finish = (
+                (finish if finish in CARD_FINISHES else "matte")
+                if finish is not None
+                else cur_prefs["finish"]
+            )
+            new_opacity = (
+                (bg_opacity if bg_opacity in CARD_OPACITIES else "subtle")
+                if bg_opacity is not None
+                else cur_prefs["bg_opacity"]
+            )
+            new_tagline = (
+                _clean_tagline(tagline)
+                if tagline is not None
+                else cur_prefs["tagline"]
+            )
+
+            if bg_blob is not None:
+                mime_val = (bg_mime or "image/webp").strip() or "image/webp"
+                row = await db.fetchrow(
+                    """
+                    UPDATE user_preferences
+                    SET card_color = $2,
+                        background_url = '',
+                        finish = $3,
+                        bg_opacity = $4,
+                        tagline = $5,
+                        bg_blob = $6,
+                        bg_mime = $7,
+                        bg_updated_at = NOW()
+                    WHERE user_id = $1
+                    RETURNING
+                        card_color,
+                        background_url,
+                        finish,
+                        bg_opacity,
+                        tagline,
+                        (bg_blob IS NOT NULL) AS has_bg_blob,
+                        bg_updated_at
+                    """,
+                    uid,
+                    new_color,
+                    new_finish,
+                    new_opacity,
+                    new_tagline,
+                    bytes(bg_blob),
+                    mime_val,
+                )
+            elif background_url is not None or clear_bg_blob:
+                new_bg_url = (
+                    background_url.strip()
+                    if background_url is not None
+                    else cur_prefs["background_url"]
+                )
+                row = await db.fetchrow(
+                    """
+                    UPDATE user_preferences
+                    SET card_color = $2,
+                        background_url = $3,
+                        finish = $4,
+                        bg_opacity = $5,
+                        tagline = $6,
+                        bg_blob = NULL,
+                        bg_mime = '',
+                        bg_updated_at = NULL
+                    WHERE user_id = $1
+                    RETURNING
+                        card_color,
+                        background_url,
+                        finish,
+                        bg_opacity,
+                        tagline,
+                        (bg_blob IS NOT NULL) AS has_bg_blob,
+                        bg_updated_at
+                    """,
+                    uid,
+                    new_color,
+                    new_bg_url,
+                    new_finish,
+                    new_opacity,
+                    new_tagline,
+                )
+            else:
+                row = await db.fetchrow(
+                    """
+                    UPDATE user_preferences
+                    SET card_color = $2,
+                        finish = $3,
+                        bg_opacity = $4,
+                        tagline = $5
+                    WHERE user_id = $1
+                    RETURNING
+                        card_color,
+                        background_url,
+                        finish,
+                        bg_opacity,
+                        tagline,
+                        (bg_blob IS NOT NULL) AS has_bg_blob,
+                        bg_updated_at
+                    """,
+                    uid,
+                    new_color,
+                    new_finish,
+                    new_opacity,
+                    new_tagline,
+                )
+
+            return _prefs_row_to_dict(uid, row)
 
 
 async def get_leaderboard(limit: int = 10) -> list[dict]:
@@ -1132,7 +1382,8 @@ async def get_leaderboard(limit: int = 10) -> list[dict]:
                 COALESCE(win_streak, 0) AS win_streak,
                 COALESCE(bounty, 0) AS bounty,
                 COALESCE(mogs_given, 0) AS mogs_given,
-                COALESCE(mogs_received, 0) AS mogs_received
+                COALESCE(mogs_received, 0) AS mogs_received,
+                COALESCE(avatar_url, '') AS avatar_url
             FROM mogs
             ORDER BY aura DESC, COALESCE(peak_aura, 0) DESC, user_name ASC
             LIMIT $1
@@ -1148,6 +1399,7 @@ async def get_leaderboard(limit: int = 10) -> list[dict]:
                 "bounty": int(row["bounty"] or 0),
                 "mogs_given": int(row["mogs_given"] or 0),
                 "mogs_received": int(row["mogs_received"] or 0),
+                "avatar_url": row["avatar_url"] or "",
             }
             for row in rows
         ]
@@ -1183,7 +1435,8 @@ async def _fetch_user_stats_on_conn(db: asyncpg.Connection, uid: str) -> dict | 
             COALESCE(peak_aura, 0) AS peak_aura,
             COALESCE(bounty, 0) AS bounty,
             (shield_until IS NOT NULL AND shield_until > NOW()) AS shield_active,
-            COALESCE(daily_streak, 0) AS daily_streak
+            COALESCE(daily_streak, 0) AS daily_streak,
+            COALESCE(avatar_url, '') AS avatar_url
         FROM mogs
         WHERE user_id = $1
         """,
@@ -1209,6 +1462,7 @@ async def _fetch_user_stats_on_conn(db: asyncpg.Connection, uid: str) -> dict | 
         "bounty": int(row["bounty"]),
         "shield_active": bool(row["shield_active"]),
         "daily_streak": int(row["daily_streak"]),
+        "avatar_url": row["avatar_url"] or "",
     }
 
 
@@ -1241,8 +1495,15 @@ async def get_user_card_data(user_id) -> dict:
         "bounty": 0,
         "shield_active": False,
         "daily_streak": 0,
-        "card_color": "#3b82f6",
+        "avatar_url": "",
+        "card_color": "",
+        "custom_color": "",
         "bg_url": "",
+        "has_bg_blob": False,
+        "bg_version": 0,
+        "finish": "matte",
+        "bg_opacity": "subtle",
+        "tagline": "",
         "tier": get_aura_tier(0),
         "recent_events": [],
     }
@@ -1255,17 +1516,37 @@ async def get_user_card_data(user_id) -> dict:
             data.update(stats)
             data["found"] = True
             data["user_name"] = stats["name"]
+            data["avatar_url"] = stats.get("avatar_url") or ""
             data["tier"] = get_aura_tier(stats["aura"])
 
         pref = await db.fetchrow(
-            "SELECT card_color, background_url FROM user_preferences WHERE user_id = $1",
+            """
+            SELECT
+                card_color,
+                background_url,
+                finish,
+                bg_opacity,
+                tagline,
+                (bg_blob IS NOT NULL) AS has_bg_blob,
+                bg_updated_at
+            FROM user_preferences
+            WHERE user_id = $1
+            """,
             uid,
         )
         if pref:
-            if pref["card_color"]:
-                data["card_color"] = pref["card_color"]
-            if pref["background_url"]:
-                data["bg_url"] = pref["background_url"]
+            parsed = _prefs_row_to_dict(uid, pref)
+            data["card_color"] = parsed["card_color"]
+            data["custom_color"] = parsed["card_color"]
+            data["finish"] = parsed["finish"]
+            data["bg_opacity"] = parsed["bg_opacity"]
+            data["tagline"] = parsed["tagline"]
+            data["has_bg_blob"] = parsed["has_bg_blob"]
+            data["bg_version"] = parsed["bg_version"]
+            if parsed["has_bg_blob"]:
+                data["bg_url"] = f"/api/card/{uid}/bg?v={parsed['bg_version']}"
+            else:
+                data["bg_url"] = parsed["background_url"]
 
         ledger_rows = await db.fetch(
             """

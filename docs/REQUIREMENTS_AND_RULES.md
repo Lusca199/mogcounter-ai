@@ -11,7 +11,8 @@
 - **RF05 — Sistema Diário (`!daily`)**: Recompensa diária progressiva por sequência (*streak* de dia 1 = 3 até o teto de dia 6+ = 8).
 - **RF06 — Transferência de Aura (`!doar`)**: Doação entre usuários com taxa de 5% para valores `>= 20` (mínimo 1 de taxa).
 - **RF07 — Loja e Mochila (`!loja`, `!comprar`, `!mochila`)**: Aquisição e uso de itens táticos (`shield` durando 2h, `crit_charm`, `lucky_coin`).
-- **RF08 — Perfil e Card 2D/3D (`!perfil`, `!ranking`, `!historico`)**: Renderização síncrona de MogCard em PNG via Pillow e acesso ao Web Dashboard.
+- **RF08 — Perfil e Card 2D/3D (`!perfil`, `!ranking`, `!historico`)**: Renderização síncrona de MogCard em PNG via Pillow (com paridade total de preferências), persistência automática de `avatar_url` e acesso ao Web Dashboard.
+- **RF09 — Personalização Avançada de MogCard (`!customizar`)**: Configuração independente de cor HEX (ou herança automática do Tier), fundo via URL `https://` ou upload direto por anexo convertido em WebP `360×500` persistido no banco (`GET /api/card/{id}/bg`), 4 acabamentos físicos (`matte`, `anodized`, `grid`, `halftone`), 3 níveis de opacidade (`subtle` 16%, `medium` 28%, `bold` 42%), callsign monoespaçado (até 28 caracteres), inclinação 3D via mouse/touch e Bancada de Simulação Live no navegador.
 
 ---
 

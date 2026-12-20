@@ -32,6 +32,7 @@
             --danger-border: oklch(0.420 0.085 25);
             --card-accent: {{ card_color }};
             --tier-color: {{ tier.color_hex }};
+            --bg-opacity: {{ bg_opacity_value | default(0.16) }};
             --radius-sm: 4px;
             --radius-md: 6px;
             --radius-lg: 10px;
@@ -333,6 +334,7 @@
             transform-style: preserve-3d;
             will-change: transform;
             cursor: default;
+            touch-action: none;
             box-shadow: 0 18px 40px oklch(0.06 0.005 var(--hue) / 0.55);
         }
 
@@ -355,9 +357,44 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            opacity: 0.16;
+            opacity: var(--bg-opacity, 0.16);
+            transition: opacity 160ms var(--ease-out);
             pointer-events: none;
             z-index: 0;
+        }
+
+        /* Proteção de legibilidade no topo e rodapé sem apagar a arte no centro */
+        .card-scrim {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            background: linear-gradient(
+                180deg,
+                oklch(0.125 0.006 var(--hue) / 0.72) 0%,
+                oklch(0.125 0.006 var(--hue) / 0.16) 36%,
+                oklch(0.125 0.006 var(--hue) / 0.20) 68%,
+                oklch(0.125 0.006 var(--hue) / 0.80) 100%
+            );
+            transition: opacity 160ms var(--ease-out);
+        }
+
+        .mog-card[data-has-bg="true"] .card-scrim {
+            opacity: 0.65;
+        }
+
+        .mog-card[data-has-bg="true"][data-opacity="medium"] .card-scrim,
+        .mog-card[data-has-bg="true"][data-opacity="bold"] .card-scrim {
+            opacity: 1;
+        }
+
+        /* Camada de acabamento físico contido */
+        .card-finish-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
         }
 
         /* Brilho especular contido */
@@ -373,6 +410,51 @@
             transition: opacity 220ms var(--ease-out);
             pointer-events: none;
             z-index: 3;
+        }
+
+        .mog-card[data-finish="anodized"] .card-finish-layer {
+            background-image: repeating-linear-gradient(
+                0deg,
+                rgba(255, 255, 255, 0.022) 0px,
+                rgba(255, 255, 255, 0.022) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+        }
+
+        .mog-card[data-finish="anodized"] .card-sheen {
+            background: radial-gradient(
+                circle at var(--gx) var(--gy),
+                color-mix(in srgb, var(--card-accent) 38%, white) 0%,
+                transparent 60%
+            );
+            opacity: calc(var(--sheen-opacity) * 0.20);
+        }
+
+        .mog-card[data-finish="grid"] .card-finish-layer {
+            background-image:
+                linear-gradient(to right, oklch(0.32 0.008 var(--hue) / 0.22) 1px, transparent 1px),
+                linear-gradient(to bottom, oklch(0.32 0.008 var(--hue) / 0.22) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .mog-card[data-finish="halftone"] .card-finish-layer {
+            background-image: radial-gradient(
+                circle,
+                color-mix(in srgb, var(--card-accent) 55%, white) 1px,
+                transparent 1.2px
+            );
+            background-size: 10px 10px;
+            -webkit-mask-image: radial-gradient(
+                circle 170px at var(--gx) var(--gy),
+                rgba(0, 0, 0, 0.42),
+                transparent 75%
+            );
+            mask-image: radial-gradient(
+                circle 170px at var(--gx) var(--gy),
+                rgba(0, 0, 0, 0.42),
+                transparent 75%
+            );
         }
 
         .card-content {
@@ -566,7 +648,7 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            background: oklch(0.130 0.006 var(--hue) / 0.9);
+            background: oklch(0.130 0.006 var(--hue) / 0.92);
             overflow: hidden;
         }
 
@@ -620,10 +702,237 @@
             text-align: center;
         }
 
+        #cardFootText {
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
         .card-caption {
             font-family: var(--font-mono);
             font-size: 11px;
             color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* Bancada de Simulação Live */
+        .workbench {
+            width: 344px;
+            max-width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .workbench-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 14px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text);
+            cursor: pointer;
+            user-select: none;
+            list-style: none;
+            transition: background-color 140ms var(--ease-out);
+        }
+
+        .workbench-summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .workbench-summary:hover {
+            background: var(--surface-hover);
+        }
+
+        .workbench[open] .workbench-summary {
+            border-bottom: 1px solid var(--border);
+        }
+
+        .workbench-chevron {
+            width: 14px;
+            height: 14px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+            transition: transform 150ms var(--ease-out);
+        }
+
+        .workbench[open] .workbench-chevron {
+            transform: rotate(180deg);
+        }
+
+        .workbench-body {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .wb-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .wb-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
+
+        .wb-color-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .wb-color-input {
+            width: 36px;
+            height: 30px;
+            padding: 2px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            background: var(--bg);
+            cursor: pointer;
+        }
+
+        .wb-color-hex {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text);
+            min-width: 62px;
+        }
+
+        .wb-tier-btn {
+            margin-left: auto;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
+        .wb-tier-btn[aria-pressed="true"] {
+            color: var(--accent);
+            background: var(--accent-dim);
+            border-color: var(--accent-border);
+        }
+
+        .wb-seg {
+            display: grid;
+            gap: 2px;
+            padding: 2px;
+            background: var(--bg);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+        }
+
+        .wb-seg.is-2x2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .wb-seg.is-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .wb-seg-btn {
+            padding: 7px 8px;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1.25;
+            text-align: center;
+            cursor: pointer;
+            transition:
+                background-color 140ms var(--ease-out),
+                border-color 140ms var(--ease-out),
+                color 140ms var(--ease-out);
+        }
+
+        .wb-seg-btn:hover {
+            color: var(--text);
+            background: var(--surface);
+        }
+
+        .wb-seg-btn[aria-pressed="true"] {
+            color: var(--text);
+            background: var(--surface-raised);
+            border-color: var(--border-strong);
+        }
+
+        .wb-input {
+            width: 100%;
+            padding: 8px 10px;
+            font-family: var(--font-sans);
+            font-size: 12px;
+            color: var(--text);
+            background: var(--bg);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            transition: border-color 140ms var(--ease-out);
+        }
+
+        .wb-input.is-mono {
+            font-family: var(--font-mono);
+        }
+
+        .wb-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .wb-input[aria-invalid="true"] {
+            border-color: var(--danger);
+        }
+
+        .wb-note {
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .wb-error {
+            font-size: 11px;
+            color: var(--danger);
+            line-height: 1.4;
+        }
+
+        .wb-error[hidden] {
+            display: none;
+        }
+
+        .wb-cmd-box {
+            padding: 9px 10px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            line-height: 1.5;
+            color: var(--text);
+            background: var(--bg);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            overflow-wrap: anywhere;
+            user-select: all;
+        }
+
+        .wb-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .wb-actions .btn.is-primary {
+            flex: 1;
+            justify-content: center;
         }
 
         /* Coluna direita: Detalhes e histórico */
@@ -957,11 +1266,13 @@
         {% else %}
         <main class="profile-grid">
             <section class="card-stage" aria-label="Cartão visual do jogador">
-                <div class="mog-card" id="mogCard">
-                    <div class="card-inner">
+                <div class="mog-card" id="mogCard" data-finish="{{ finish | default('matte') }}" data-opacity="{{ bg_opacity | default('subtle') }}" data-has-bg="{{ 'true' if bg_url else 'false' }}">
+                    <div class="card-inner" id="cardInner">
                         {% if bg_url %}
-                        <img class="card-bg-img" src="{{ bg_url }}" alt="" aria-hidden="true" onerror="this.remove()">
+                        <img class="card-bg-img" id="cardBgImg" src="{{ bg_url }}" alt="" aria-hidden="true" onerror="this.remove(); document.getElementById('mogCard')?.setAttribute('data-has-bg', 'false');">
                         {% endif %}
+                        <div class="card-scrim" aria-hidden="true"></div>
+                        <div class="card-finish-layer" aria-hidden="true"></div>
                         <div class="card-sheen" aria-hidden="true"></div>
 
                         <div class="card-content">
@@ -1040,11 +1351,85 @@
                             </div>
 
                             <p class="card-flavor">"{{ tier.flavor }}"</p>
-                            <div class="card-foot">MogCounter AI · Ranking de Aura</div>
+                            <div class="card-foot"><span id="cardFootText">{% if tagline %}{{ tagline }} · MogCounter AI{% else %}MogCounter AI · Ranking de Aura{% endif %}</span></div>
                         </div>
                     </div>
                 </div>
-                <span class="card-caption">Passe o cursor sobre o card para inclinação 3D</span>
+                <span class="card-caption">Mova o cursor ou arraste sobre o card para inclinação 3D</span>
+
+                <details class="workbench" id="workbench">
+                    <summary class="workbench-summary">
+                        <span>Simular personalização</span>
+                        <svg class="workbench-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 6l4 4 4-4"/>
+                        </svg>
+                    </summary>
+                    <div class="workbench-body">
+                        <div class="wb-field">
+                            <label class="wb-label" for="wbColor">Cor do card</label>
+                            <div class="wb-color-row">
+                                <input type="color" class="wb-color-input" id="wbColor" value="{{ card_color }}">
+                                <span class="wb-color-hex" id="wbColorHex">{{ card_color }}</span>
+                                <button type="button" class="btn wb-tier-btn" id="wbTierColorBtn" aria-pressed="{{ 'false' if custom_color else 'true' }}">Cor do Tier</button>
+                            </div>
+                        </div>
+
+                        <div class="wb-field">
+                            <span class="wb-label" id="wbFinishLabel">Acabamento</span>
+                            <div class="wb-seg is-2x2" role="group" aria-labelledby="wbFinishLabel" id="wbFinishGroup">
+                                <button type="button" class="wb-seg-btn" data-finish-opt="matte" aria-pressed="{{ 'true' if (finish | default('matte')) == 'matte' else 'false' }}">Fosco Padrão</button>
+                                <button type="button" class="wb-seg-btn" data-finish-opt="anodized" aria-pressed="{{ 'true' if finish == 'anodized' else 'false' }}">Alumínio Anodizado</button>
+                                <button type="button" class="wb-seg-btn" data-finish-opt="grid" aria-pressed="{{ 'true' if finish == 'grid' else 'false' }}">Retícula Técnica</button>
+                                <button type="button" class="wb-seg-btn" data-finish-opt="halftone" aria-pressed="{{ 'true' if finish == 'halftone' else 'false' }}">Trama Industrial</button>
+                            </div>
+                        </div>
+
+                        <div class="wb-field">
+                            <span class="wb-label" id="wbOpacityLabel">Intensidade do fundo</span>
+                            <div class="wb-seg is-3" role="group" aria-labelledby="wbOpacityLabel" id="wbOpacityGroup">
+                                <button type="button" class="wb-seg-btn" data-opacity-opt="subtle" aria-pressed="{{ 'true' if (bg_opacity | default('subtle')) == 'subtle' else 'false' }}">Sutil 16%</button>
+                                <button type="button" class="wb-seg-btn" data-opacity-opt="medium" aria-pressed="{{ 'true' if bg_opacity == 'medium' else 'false' }}">Média 28%</button>
+                                <button type="button" class="wb-seg-btn" data-opacity-opt="bold" aria-pressed="{{ 'true' if bg_opacity == 'bold' else 'false' }}">Destaque 42%</button>
+                            </div>
+                        </div>
+
+                        <div class="wb-field">
+                            <label class="wb-label" for="wbBgUrl">URL de fundo (https://)</label>
+                            <input
+                                type="url"
+                                class="wb-input is-mono"
+                                id="wbBgUrl"
+                                maxlength="512"
+                                value="{{ bg_url if bg_url and bg_url.startswith('https://') else '' }}"
+                                placeholder="{% if has_bg_blob %}Upload local ativo ou cole https://...{% else %}https://exemplo.com/arte.jpg{% endif %}"
+                            >
+                            <span class="wb-error" id="wbBgError" hidden>Informe uma URL iniciando com https:// sem espaços.</span>
+                            <span class="wb-note">Para upload local sem link, anexe a imagem ao comando no Discord.</span>
+                        </div>
+
+                        <div class="wb-field">
+                            <label class="wb-label" for="wbTagline">Callsign (opcional)</label>
+                            <input
+                                type="text"
+                                class="wb-input"
+                                id="wbTagline"
+                                maxlength="28"
+                                value="{{ tagline | default('') }}"
+                                placeholder="Ex.: PROTOCOLO ZERO"
+                            >
+                        </div>
+
+                        <div class="wb-field">
+                            <span class="wb-label">Comando para o Discord</span>
+                            <div class="wb-cmd-box" id="wbCommandPreview" aria-live="polite"></div>
+                        </div>
+
+                        <div class="wb-actions">
+                            <button type="button" class="btn is-primary" id="wbCopyCmdBtn">Copiar comando</button>
+                            <button type="button" class="btn" id="wbResetBtn">Restaurar</button>
+                        </div>
+                    </div>
+                </details>
             </section>
 
             <section class="details-col" aria-label="Estatísticas e histórico do jogador">
@@ -1126,6 +1511,10 @@
                                 <th scope="row">Recompensa ativa</th>
                                 <td class="{% if bounty > 0 %}is-accent{% endif %}">{% if bounty > 0 %}+{{ bounty }}{% else %}Nenhuma{% endif %}</td>
                             </tr>
+                            <tr>
+                                <th scope="row">Acabamento do card</th>
+                                <td id="specFinishLabel">{{ finish_label | default('Fosco Padrão') }}</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -1193,57 +1582,302 @@
 
             const card = document.getElementById('mogCard');
             const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (!card || reduceMotion) return;
+            if (card && !reduceMotion) {
+                const MAX_TILT = 10;
+                let targetX = 0;
+                let targetY = 0;
+                let currentX = 0;
+                let currentY = 0;
+                let rafId = null;
+                let isTouching = false;
 
-            const MAX_TILT = 10;
-            let targetX = 0;
-            let targetY = 0;
-            let currentX = 0;
-            let currentY = 0;
-            let rafId = null;
+                function animate() {
+                    currentX += (targetX - currentX) * 0.14;
+                    currentY += (targetY - currentY) * 0.14;
 
-            function animate() {
-                currentX += (targetX - currentX) * 0.14;
-                currentY += (targetY - currentY) * 0.14;
-
-                card.style.setProperty('--rx', `${currentX.toFixed(2)}deg`);
-                card.style.setProperty('--ry', `${currentY.toFixed(2)}deg`);
-
-                if (Math.abs(targetX - currentX) > 0.03 || Math.abs(targetY - currentY) > 0.03) {
-                    rafId = requestAnimationFrame(animate);
-                } else {
-                    currentX = targetX;
-                    currentY = targetY;
                     card.style.setProperty('--rx', `${currentX.toFixed(2)}deg`);
                     card.style.setProperty('--ry', `${currentY.toFixed(2)}deg`);
-                    rafId = null;
+
+                    if (Math.abs(targetX - currentX) > 0.03 || Math.abs(targetY - currentY) > 0.03) {
+                        rafId = requestAnimationFrame(animate);
+                    } else {
+                        currentX = targetX;
+                        currentY = targetY;
+                        card.style.setProperty('--rx', `${currentX.toFixed(2)}deg`);
+                        card.style.setProperty('--ry', `${currentY.toFixed(2)}deg`);
+                        rafId = null;
+                    }
+                }
+
+                function kick() {
+                    if (rafId === null) rafId = requestAnimationFrame(animate);
+                }
+
+                function updateTiltFromPointer(e) {
+                    const rect = card.getBoundingClientRect();
+                    if (!rect.width || !rect.height) return;
+                    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+                    targetX = (0.5 - py) * (MAX_TILT * 2);
+                    targetY = (px - 0.5) * (MAX_TILT * 2);
+                    card.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+                    card.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+                    card.style.setProperty('--sheen-opacity', '1');
+                    kick();
+                }
+
+                function resetTilt() {
+                    isTouching = false;
+                    targetX = 0;
+                    targetY = 0;
+                    card.style.setProperty('--sheen-opacity', '0');
+                    kick();
+                }
+
+                card.addEventListener('pointerdown', (e) => {
+                    if (e.pointerType !== 'mouse') {
+                        isTouching = true;
+                        try {
+                            card.setPointerCapture(e.pointerId);
+                        } catch (_err) {
+                            // Alguns navegadores ignoram capture em elementos transformados
+                        }
+                        updateTiltFromPointer(e);
+                    }
+                });
+
+                card.addEventListener('pointermove', (e) => {
+                    if (e.pointerType === 'mouse' || isTouching) {
+                        updateTiltFromPointer(e);
+                    }
+                });
+
+                card.addEventListener('pointerup', resetTilt);
+                card.addEventListener('pointercancel', resetTilt);
+                card.addEventListener('pointerleave', resetTilt);
+            }
+
+            const workbench = document.getElementById('workbench');
+            if (!workbench || !card) return;
+
+            const INITIAL_STATE = {
+                tierColor: {{ tier.color_hex | lower | tojson }},
+                customColor: {{ (custom_color | default('')) | tojson }},
+                finish: {{ (finish | default('matte')) | tojson }},
+                bgOpacity: {{ (bg_opacity | default('subtle')) | tojson }},
+                bgUrl: {{ (bg_url | default('')) | tojson }},
+                tagline: {{ (tagline | default('')) | tojson }},
+                opacities: {{ (opacities_catalog | default({'subtle': 0.16, 'medium': 0.28, 'bold': 0.42})) | tojson }},
+            };
+
+            const OPACITY_CMD_TOKENS = {
+                subtle: 'sutil',
+                medium: 'media',
+                bold: 'destaque',
+            };
+
+            const cardInner = document.getElementById('cardInner');
+            const cardFootText = document.getElementById('cardFootText');
+            const wbColor = document.getElementById('wbColor');
+            const wbColorHex = document.getElementById('wbColorHex');
+            const wbTierColorBtn = document.getElementById('wbTierColorBtn');
+            const wbFinishButtons = Array.from(document.querySelectorAll('[data-finish-opt]'));
+            const wbOpacityButtons = Array.from(document.querySelectorAll('[data-opacity-opt]'));
+            const wbBgUrl = document.getElementById('wbBgUrl');
+            const wbBgError = document.getElementById('wbBgError');
+            const wbTagline = document.getElementById('wbTagline');
+            const wbCommandPreview = document.getElementById('wbCommandPreview');
+            const wbCopyCmdBtn = document.getElementById('wbCopyCmdBtn');
+            const wbResetBtn = document.getElementById('wbResetBtn');
+
+            let state = {
+                colorMode: INITIAL_STATE.customColor ? 'custom' : 'tier',
+                customColor: INITIAL_STATE.customColor || INITIAL_STATE.tierColor,
+                finish: INITIAL_STATE.finish,
+                bgOpacity: INITIAL_STATE.bgOpacity,
+                bgDirty: false,
+            };
+
+            function sanitizeHttpsPreviewUrl(raw) {
+                const candidate = String(raw || '').trim();
+                if (!candidate) return { valid: true, url: '' };
+                if (candidate.length > 512 || /[\s"'()<>\\`\x00-\x1f\x7f]/.test(candidate)) {
+                    return { valid: false, url: '' };
+                }
+                try {
+                    const parsed = new URL(candidate);
+                    if (parsed.protocol !== 'https:' || !parsed.hostname) {
+                        return { valid: false, url: '' };
+                    }
+                    return { valid: true, url: candidate };
+                } catch (_err) {
+                    return { valid: false, url: '' };
                 }
             }
 
-            function kick() {
-                if (rafId === null) rafId = requestAnimationFrame(animate);
+            function sanitizeTagline(raw) {
+                return String(raw || '')
+                    .replace(/[\x00-\x1f\x7f]+/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim()
+                    .slice(0, 28);
             }
 
-            card.addEventListener('pointermove', (e) => {
-                if (e.pointerType !== 'mouse') return;
-                const rect = card.getBoundingClientRect();
-                const px = (e.clientX - rect.left) / rect.width;
-                const py = (e.clientY - rect.top) / rect.height;
+            function syncCardBackground(bgSrc) {
+                let bgImg = document.getElementById('cardBgImg');
+                if (bgSrc) {
+                    if (!bgImg) {
+                        bgImg = document.createElement('img');
+                        bgImg.className = 'card-bg-img';
+                        bgImg.id = 'cardBgImg';
+                        bgImg.alt = '';
+                        bgImg.setAttribute('aria-hidden', 'true');
+                        bgImg.addEventListener('error', () => {
+                            bgImg.remove();
+                            card.setAttribute('data-has-bg', 'false');
+                        });
+                        cardInner.insertBefore(bgImg, cardInner.firstChild);
+                    }
+                    if (bgImg.getAttribute('src') !== bgSrc) {
+                        bgImg.src = bgSrc;
+                    }
+                    card.setAttribute('data-has-bg', 'true');
+                } else {
+                    if (bgImg) bgImg.remove();
+                    card.setAttribute('data-has-bg', 'false');
+                }
+            }
 
-                targetX = (0.5 - py) * (MAX_TILT * 2);
-                targetY = (px - 0.5) * (MAX_TILT * 2);
-                card.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
-                card.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
-                card.style.setProperty('--sheen-opacity', '1');
-                kick();
+            function buildCommand(validHttpsBg, cleanTag) {
+                const parts = ['!customizar'];
+                if (state.colorMode === 'tier') {
+                    parts.push('cor', 'tier');
+                } else {
+                    parts.push('cor', state.customColor);
+                }
+                parts.push('finish', state.finish);
+                parts.push('opacidade', OPACITY_CMD_TOKENS[state.bgOpacity] || 'sutil');
+                if (validHttpsBg) {
+                    parts.push('fundo', validHttpsBg);
+                }
+                if (cleanTag) {
+                    const safeQuoted = cleanTag.replace(/"/g, '');
+                    if (safeQuoted) {
+                        parts.push('tag', `"${safeQuoted}"`);
+                    }
+                }
+                return parts.join(' ');
+            }
+
+            function applySimulation() {
+                const activeColor = state.colorMode === 'tier'
+                    ? INITIAL_STATE.tierColor
+                    : state.customColor;
+
+                document.documentElement.style.setProperty('--card-accent', activeColor);
+                wbColor.value = activeColor;
+                wbColorHex.textContent = state.colorMode === 'tier'
+                    ? `${activeColor} (tier)`
+                    : activeColor;
+                wbTierColorBtn.setAttribute('aria-pressed', String(state.colorMode === 'tier'));
+
+                card.setAttribute('data-finish', state.finish);
+                wbFinishButtons.forEach((btn) => {
+                    btn.setAttribute('aria-pressed', String(btn.dataset.finishOpt === state.finish));
+                });
+
+                const opacityVal = INITIAL_STATE.opacities[state.bgOpacity] ?? 0.16;
+                card.style.setProperty('--bg-opacity', String(opacityVal));
+                card.setAttribute('data-opacity', state.bgOpacity);
+                wbOpacityButtons.forEach((btn) => {
+                    btn.setAttribute('aria-pressed', String(btn.dataset.opacityOpt === state.bgOpacity));
+                });
+
+                const rawUrl = wbBgUrl.value;
+                const urlCheck = sanitizeHttpsPreviewUrl(rawUrl);
+                const hasUrlInput = rawUrl.trim().length > 0;
+                wbBgUrl.setAttribute('aria-invalid', String(hasUrlInput && !urlCheck.valid));
+                wbBgError.hidden = !(hasUrlInput && !urlCheck.valid);
+
+                let previewBg = '';
+                if (hasUrlInput) {
+                    previewBg = urlCheck.valid ? urlCheck.url : '';
+                } else if (!state.bgDirty && INITIAL_STATE.bgUrl) {
+                    previewBg = INITIAL_STATE.bgUrl;
+                }
+                syncCardBackground(previewBg);
+
+                const cleanTag = sanitizeTagline(wbTagline.value);
+                cardFootText.textContent = cleanTag
+                    ? `${cleanTag} · MogCounter AI`
+                    : 'MogCounter AI · Ranking de Aura';
+
+                wbCommandPreview.textContent = buildCommand(urlCheck.url, cleanTag);
+            }
+
+            wbColor.addEventListener('input', () => {
+                state.colorMode = 'custom';
+                state.customColor = wbColor.value.toLowerCase();
+                applySimulation();
             });
 
-            card.addEventListener('pointerleave', () => {
-                targetX = 0;
-                targetY = 0;
-                card.style.setProperty('--sheen-opacity', '0');
-                kick();
+            wbTierColorBtn.addEventListener('click', () => {
+                state.colorMode = 'tier';
+                applySimulation();
             });
+
+            wbFinishButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.finish = btn.dataset.finishOpt || 'matte';
+                    applySimulation();
+                });
+            });
+
+            wbOpacityButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.bgOpacity = btn.dataset.opacityOpt || 'subtle';
+                    applySimulation();
+                });
+            });
+
+            wbBgUrl.addEventListener('input', () => {
+                state.bgDirty = true;
+                applySimulation();
+            });
+
+            wbTagline.addEventListener('input', applySimulation);
+
+            wbResetBtn.addEventListener('click', () => {
+                state = {
+                    colorMode: INITIAL_STATE.customColor ? 'custom' : 'tier',
+                    customColor: INITIAL_STATE.customColor || INITIAL_STATE.tierColor,
+                    finish: INITIAL_STATE.finish,
+                    bgOpacity: INITIAL_STATE.bgOpacity,
+                    bgDirty: false,
+                };
+                wbBgUrl.value = INITIAL_STATE.bgUrl.startsWith('https://') ? INITIAL_STATE.bgUrl : '';
+                wbTagline.value = INITIAL_STATE.tagline;
+                applySimulation();
+            });
+
+            let cmdCopyTimer = null;
+            wbCopyCmdBtn.addEventListener('click', async () => {
+                const cmdText = wbCommandPreview.textContent || '';
+                if (!cmdText) return;
+                try {
+                    await navigator.clipboard.writeText(cmdText);
+                    wbCopyCmdBtn.textContent = 'Comando copiado';
+                } catch (_err) {
+                    wbCopyCmdBtn.textContent = 'Copie abaixo';
+                }
+                clearTimeout(cmdCopyTimer);
+                cmdCopyTimer = setTimeout(() => {
+                    wbCopyCmdBtn.textContent = 'Copiar comando';
+                }, 1800);
+            });
+
+            applySimulation();
         })();
     </script>
 </body>

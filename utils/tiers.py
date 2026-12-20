@@ -79,6 +79,52 @@ SHOP_ITEMS: dict[str, dict] = {
     },
 }
 
+CARD_FINISHES: dict[str, dict] = {
+    "matte": {
+        "label": "Fosco Padrão",
+        "description": "Superfície escura fosca com reflexo especular neutro contido.",
+    },
+    "anodized": {
+        "label": "Alumínio Anodizado",
+        "description": "Micro-textura escovada com reflexo especular tingido pela cor do card.",
+    },
+    "grid": {
+        "label": "Retícula Técnica",
+        "description": "Malha milimetrada industrial de 1px no painel interno.",
+    },
+    "halftone": {
+        "label": "Trama Industrial",
+        "description": "Matriz de pontos revelada sob o foco de luz ao inclinar o card.",
+    },
+}
+
+CARD_OPACITIES: dict[str, float] = {
+    "subtle": 0.16,
+    "medium": 0.28,
+    "bold": 0.42,
+}
+
+CARD_OPACITY_ALIASES: dict[str, str] = {
+    "subtle": "subtle",
+    "sutil": "subtle",
+    "baixa": "subtle",
+    "16": "subtle",
+    "medium": "medium",
+    "medio": "medium",
+    "médio": "medium",
+    "media": "medium",
+    "média": "medium",
+    "28": "medium",
+    "bold": "bold",
+    "forte": "bold",
+    "alta": "bold",
+    "destaque": "bold",
+    "42": "bold",
+}
+
+TAGLINE_MAX_LEN = 28
+
+
 
 def get_aura_tier(aura: int) -> dict:
     """Retorna uma cópia do dicionário de tier correspondente à aura informada."""

@@ -484,6 +484,7 @@
         }
 
         .monogram {
+            position: relative;
             width: 28px;
             height: 28px;
             border-radius: 999px;
@@ -496,6 +497,15 @@
             font-size: 11px;
             font-weight: 600;
             color: var(--text-secondary);
+            overflow: hidden;
+        }
+
+        .monogram img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
 
         .player-meta {
@@ -896,7 +906,12 @@
                                     </td>
                                     <td>
                                         <a class="player-link" href="/card/{{ p.user_id }}">
-                                            <span class="monogram" style="border-color: {{ p.tier.color_hex }}66;" aria-hidden="true">{{ p.user_name | initials }}</span>
+                                            <span class="monogram" style="border-color: {{ p.tier.color_hex }}66;" aria-hidden="true">
+                                                <span>{{ p.user_name | initials }}</span>
+                                                {% if p.avatar_url %}
+                                                <img src="{{ p.avatar_url }}" alt="" onerror="this.remove()">
+                                                {% endif %}
+                                            </span>
                                             <span class="player-meta">
                                                 <span class="player-name" title="{{ p.user_name }}">{{ p.user_name }}</span>
                                                 {% if p.bounty > 0 %}
@@ -1042,6 +1057,18 @@
                 return HEX_RE.test(value || '') ? value : '#758299';
             }
 
+            function safeHttpsUrl(value) {
+                if (typeof value !== 'string') return '';
+                const s = value.trim();
+                if (!s || s.length > 512 || /[\s"'()<>\\`\x00-\x1f\x7f]/.test(s)) return '';
+                try {
+                    const u = new URL(s);
+                    return u.protocol === 'https:' ? s : '';
+                } catch (_e) {
+                    return '';
+                }
+            }
+
             function initialsOf(name) {
                 const parts = String(name || '').trim().split(/[\s_\-.]+/).filter(Boolean);
                 if (!parts.length) return '?';
@@ -1101,9 +1128,18 @@
                     const link = el('a', 'player-link');
                     link.href = `/card/${encodeURIComponent(String(p.user_id))}`;
 
-                    const monogram = el('span', 'monogram', initialsOf(p.user_name));
+                    const monogram = el('span', 'monogram');
                     monogram.style.borderColor = `${tierColor}66`;
                     monogram.setAttribute('aria-hidden', 'true');
+                    monogram.appendChild(el('span', '', initialsOf(p.user_name)));
+                    const safeAvatar = safeHttpsUrl(p.avatar_url);
+                    if (safeAvatar) {
+                        const img = document.createElement('img');
+                        img.src = safeAvatar;
+                        img.alt = '';
+                        img.onerror = () => img.remove();
+                        monogram.appendChild(img);
+                    }
                     link.appendChild(monogram);
 
                     const meta = el('span', 'player-meta');
