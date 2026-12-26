@@ -18,6 +18,7 @@ from utils.tiers import (
     TAGLINE_MAX_LEN,
     get_aura_tier,
 )
+from version import PATCH_DATE, SEASON, SEASON_LABEL, VERSION
 
 HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 MAX_BG_BYTES = 6 * 1024 * 1024
@@ -159,22 +160,44 @@ class Info(commands.Cog):
 
     @commands.command()
     async def att(self, ctx):
-        """Exibe o changelog do MogCounter AI v4.0."""
+        """Exibe as notas da atualização atual no formato Valve / Dota 2."""
         embed = discord.Embed(
-            title="🚀 v4.0 — MogCounter AI Evolved",
-            description="Principais novidades da atualização v4.0:",
+            title=f"📜 Atualização {VERSION} — {SEASON_LABEL}",
+            description=f"Início oficial da **{SEASON_LABEL}** ({PATCH_DATE}). Notas da atualização `{VERSION}`:",
             color=0x3B82F6,
         )
-        updates = [
-            "• **Sistema de Tiers:** Evolua de *Obliterated* até *Sovereign* com badges e cores dinâmicas.",
-            "• **Loja & Inventário (`!loja`, `!comprar`, `!mochila`):** Escudo de Aura (2h), Amuleto Crítico e Moeda Viciada.",
-            "• **Bounties (`!bounty`, `!bounties`):** Coloque recompensas na cabeça de alvos para quem moggar primeiro.",
-            "• **Duelo Direto (`!duelo`):** Desafio 1v1 rápido (Aceitar/Rejeitar) com taxa de queima de 5% e registro no ledger.",
-            "• **Economia & Ledger (`!daily`, `!doar`, `!historico`, `!temporadas`):** Sequência diária progressiva, transferências com taxa, histórico auditável e Hall da Fama.",
-            "• **Card Personalizado (`!customizar`):** Configure cor (ou Tier), upload/URL de fundo, acabamento, opacidade e callsign do seu MogCard 3D.",
-        ]
-        embed.add_field(name="📦 Novidades da Versão 4.0", value="\n".join(updates), inline=False)
-        embed.set_footer(text="Use !ajuda para ver todos os comandos disponíveis.")
+        embed.add_field(
+            name="🌐 Geral & Dashboard",
+            value=(
+                "• Abertura oficial da Season 1 com ranking zerado e servidor dedicado 24/7.\n"
+                "• Interface do Ranking simplificada e Hall da Fama disponível em `!temporadas`."
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="⚔️ Combate & Recompensas",
+            value=(
+                "• `!mog` (cooldown 15s, crítico 2x e risco de Reversal).\n"
+                "• `!duelo` 1v1 direto (taxa de queima de 5%) e sistema de `!bounty` / `!bounties` (mín. 5 Aura)."
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="💰 Economia & Itens da Loja",
+            value=(
+                "• `!daily` progressivo (3 a 8 Aura), `!cassino` (50/50 ou 60/40 c/ Moeda, jackpot 2.5x) e `!doar` (taxa 5% >= 20).\n"
+                "• Loja (`!loja` / `!comprar`): `shield` (15), `crit_charm` (20) e `lucky_coin` (25)."
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="🃏 MogCard 2D/3D",
+            value=(
+                "• `!perfil` e `!customizar` com paridade 2D/3D, 4 acabamentos físicos (`matte`, `anodized`, `grid`, `halftone`), upload WebP e bancada live no navegador."
+            ),
+            inline=False,
+        )
+        embed.set_footer(text=f"MogCounter AI · Patch {VERSION} ({SEASON_LABEL}) · Use !ajuda para comandos")
         await ctx.send(embed=embed)
 
     @commands.command()
@@ -331,7 +354,10 @@ class Info(commands.Cog):
         """Exibe o Hall da Fama das temporadas arquivadas."""
         records = await database.get_season_history(limit=15)
         if not records:
-            await ctx.send("🏛️ Nenhuma temporada arquivada ainda. A temporada atual segue em andamento!")
+            await ctx.send(
+                f"🏛️ **{SEASON_LABEL}** em andamento (Patch `{VERSION}`)! "
+                "Nenhuma temporada anterior arquivada no Hall da Fama ainda."
+            )
             return
 
         grouped: dict[int, list[dict]] = {}
@@ -613,7 +639,7 @@ class Info(commands.Cog):
     async def ajuda(self, ctx):
         """Lista todos os comandos organizados por categoria."""
         embed = discord.Embed(
-            title="📖 Guia de Comandos — MogCounter AI v4.0",
+            title=f"📖 Guia de Comandos — MogCounter AI ({VERSION})",
             description="Comandos disponíveis no servidor:",
             color=0x3B82F6,
         )
@@ -644,10 +670,10 @@ class Info(commands.Cog):
             value=(
                 "`!perfil [@usuario]` — Card 2D, stats completos, tier e link para Carta 3D\n"
                 "`!ranking` — Top 10 jogadores do servidor\n"
-                "`!historico [@usuario]` — Últimos 10 eventos no ledger\n"
+                "`!historico [@usuario]` — Últimos 10 eventos e confrontos\n"
                 "`!temporadas` — Hall da Fama de temporadas anteriores\n"
                 "`!customizar [cor|fundo|finish|opacidade|tag|reset]` — Personaliza seu MogCard (aceita anexo de imagem)\n"
-                "`!att` — Changelog da versão 4.0"
+                f"`!att` — Notas da atualização {VERSION}"
             ),
             inline=False,
         )

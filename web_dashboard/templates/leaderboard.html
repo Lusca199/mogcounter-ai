@@ -818,7 +818,7 @@
                 </span>
                 <span class="brand-text">
                     <span class="brand-title">MogCounter</span>
-                    <span class="brand-sub">Painel de Aura · v4.0</span>
+                    <span class="brand-sub">{{ app_version | default('1.00') }} · {{ season_label | default('Season 1') }}</span>
                 </span>
             </a>
 
@@ -827,7 +827,7 @@
                     <span class="status-dot" aria-hidden="true"></span>
                     <span id="dbStatusText">{% if db_connected %}Conectado{% else %}Banco indisponível{% endif %}</span>
                 </span>
-                <button type="button" class="btn" id="refreshBtn" aria-label="Atualizar ranking e histórico">
+                <button type="button" class="btn" id="refreshBtn" aria-label="Atualizar ranking e eventos">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/>
                         <path d="M13.5 2.5v3h-3"/>
@@ -854,7 +854,7 @@
 
         <main>
             <div class="page-head">
-                <h1>Ranking de Aura</h1>
+                <h1>Ranking</h1>
                 <span class="page-meta" id="lastUpdated">Visão geral do servidor</span>
             </div>
 
@@ -872,7 +872,7 @@
                     <div class="overview-value{% if overview.active_bounties > 0 %} is-accent{% endif %}" id="statBounties">{{ overview.active_bounties }}</div>
                 </div>
                 <div class="overview-cell">
-                    <div class="overview-label">Eventos no ledger</div>
+                    <div class="overview-label">Eventos</div>
                     <div class="overview-value" id="statEvents">{{ overview.total_events }}</div>
                 </div>
             </section>
@@ -882,7 +882,7 @@
                     <div class="section-head">
                         <h2 id="heading-ranking">Classificação</h2>
                         <span class="section-caption" id="rankingCaption">
-                            {% if leaderboard %}{{ leaderboard|length }} exibido(s) · Top 25{% else %}Top 25 por aura{% endif %}
+                            {% if leaderboard %}{{ leaderboard|length }} exibido(s) · Top 25{% else %}Top 25{% endif %}
                         </span>
                     </div>
 
@@ -980,7 +980,7 @@
 
                     <section aria-labelledby="heading-ledger">
                         <div class="section-head">
-                            <h2 id="heading-ledger">Ledger recente</h2>
+                            <h2 id="heading-ledger">Eventos recentes</h2>
                             <span class="section-caption">Últimos 15</span>
                         </div>
 
@@ -1005,7 +1005,7 @@
                         </ul>
 
                         <div id="ledgerEmpty" class="empty-state{% if ledger %} is-hidden{% endif %}">
-                            <p>Nenhum evento registrado no ledger até o momento.</p>
+                            <p>Nenhum evento registrado até o momento.</p>
                         </div>
                     </section>
                 </aside>
@@ -1113,7 +1113,7 @@
                 rankingEmpty.classList.toggle('is-hidden', hasItems);
                 rankingCaption.textContent = hasItems
                     ? `${players.length} exibido(s) · Top 25`
-                    : 'Top 25 por aura';
+                    : 'Top 25';
 
                 players.forEach((p, idx) => {
                     const tr = document.createElement('tr');

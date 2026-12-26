@@ -1,6 +1,6 @@
-# Requisitos e Regras de Negócio — MogCounter AI v4.0
-
 > `#feitocomIA/continuedwithAI` · `#continuedwithAI`
+
+# Requisitos e Regras de Negócio — MogCounter AI 1.00 (Season 1)
 
 ## 1. Requisitos Funcionais
 
@@ -21,7 +21,8 @@
 - **RNF01 — Concorrência e Transações**: Isolamento completo com transações `SELECT ... FOR UPDATE` e prevenção de deadlocks.
 - **RNF02 — Portabilidade e Docker**: Execução imediata via Docker Compose com PostgreSQL na porta `5433`.
 - **RNF03 — Cobertura de Testes**: Suíte de testes unitários nativa (`unittest`) rodando em CI e Docker (`python3 -m unittest discover -s tests -v`).
-- **RNF04 — Segurança e Anti-Vibecode**: Validação rigorosa de inputs, URLs e cores no Web Dashboard.
+- **RNF04 — Versionamento Estilo Dota 2**: Adoção estrita da especificação `docs/VERSIONING.md` (`MAJOR.MINOR[letra]`, ex: `1.00`, `1.00b`).
+- **RNF05 — Segurança e Anti-Vibecode**: Validação rigorosa de inputs, URLs e cores no Web Dashboard.
 
 ---
 

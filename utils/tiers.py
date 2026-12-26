@@ -1,4 +1,4 @@
-"""Tiers de aura, catálogo da loja e regras puras de cálculo (MogCounter AI v4.0)."""
+"""Tiers de aura, catálogo da loja e regras puras de cálculo (MogCounter AI)."""
 
 TIERS: list[dict] = [
     {

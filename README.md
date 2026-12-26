@@ -1,18 +1,24 @@
-# MogCounter AI v4.0
+# MogCounter AI 1.00 (Season 1)
 
 > `#feitocomIA/continuedwithAI` · `#continuedwithAI`
 
-Bot de Discord interativo de última geração com sistema de economia/PvP de **Aura**, inventário, loja, bounties de aura, duelos, cassino, **MogCard 2D** renderizado via `Pillow`, e **Web Dashboard** com API JSON construída em `FastAPI`.
+Bot de Discord interativo de última geração com sistema de economia/PvP de **Aura**, inventário, loja, bounties de aura, duelos 1v1, cassino, **MogCard 2D/3D** renderizado via `Pillow` e Web Dashboard com API JSON construída em `FastAPI`.
 
 ---
 
-## 1. Visão Geral v4.0
+## 1. Visão Geral da Versão 1.00 (Season 1)
 
-O MogCounter AI v4.0 traz uma arquitetura robusta dividida em módulos limpos, com validação anti-vibecode, pool PostgreSQL unificado via `asyncpg`, e cobertura completa de testes unitários.
+O MogCounter AI 1.00 inaugura a **Season 1** com uma arquitetura modular em Python assíncrono (`asyncio`), unificando o bot do Discord, o Web Dashboard e a persistência em banco de dados em um único processo coordenado por pool PostgreSQL compartilhado.
 
 ---
 
-## 2. Tabela Completa de Comandos
+## 2. Versionamento (Estilo Dota 2) & Releases
+
+O projeto adota o sistema de versionamento estilo Valve / Dota 2 (`MAJOR.MINOR[letra]`, ex: `1.00`, `1.00b`, `1.01`), detalhado em [docs/VERSIONING.md](docs/VERSIONING.md). Todas as alterações de funcionalidades e correções são registradas no [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## 3. Tabela Completa de Comandos
 
 | Comando | Descrição |
 | --- | --- |
@@ -36,7 +42,7 @@ O MogCounter AI v4.0 traz uma arquitetura robusta dividida em módulos limpos, c
 
 ---
 
-## 3. Web Dashboard & Rotas da API JSON
+## 4. Web Dashboard & Rotas da API JSON
 
 O Web Dashboard roda em FastAPI na porta `8080` e expõe interfaces HTML e endpoints JSON:
 
@@ -44,21 +50,31 @@ O Web Dashboard roda em FastAPI na porta `8080` e expõe interfaces HTML e endpo
 - **`GET /card/{user_id}`**: Visualizador do MogCard 3D tátil (mouse e touch mobile) com 4 acabamentos físicos (`matte`, `anodized`, `grid`, `halftone`), estatísticas completas e **Bancada de Simulação Live** (preview em tempo real sem OAuth2 + gerador de comando `!customizar`).
 - **`GET /health`**: Endpoint de saúde da aplicação (`{"status": "ok", "db_connected": true/false}`).
 - **`GET /api/leaderboard`**: Retorna os principais jogadores (com `avatar_url` persistido), bounties ativos e visão geral em JSON.
-- **`GET /api/card/{user_id}`**: Retorna os dados completos do card, preferências visuais (`card_color`, `custom_color`, `finish`, `bg_opacity`, `tagline`) e eventos do usuário em JSON.
-- **`GET /api/card/{user_id}/bg`**: Serve o fundo personalizado convertido em `WebP` (`360×500`) persistido no PostgreSQL, evitando expiração de links do CDN do Discord.
-- **`GET /api/ledger`**: Retorna o histórico recente de eventos do servidor (filtrável por `user_id`).
+- **`GET /api/card/{user_id}`**: Retorna os dados completos do card, preferências visuais e eventos do usuário em JSON.
+- **`GET /api/card/{user_id}/bg`**: Serve o fundo personalizado convertido em `WebP` (`360×500`) persistido no PostgreSQL.
+- **`GET /api/ledger`**: Retorna o histórico recente de eventos do servidor.
 
 ---
 
-## 4. Docker Compose & Portas
+## 5. Deploy Self-Host 24/7 (Docker + Cloudflare Tunnel)
 
-O projeto utiliza Docker Compose para orquestração:
-- **Bot e Dashboard**: Acessível em `http://localhost:8080`.
-- **PostgreSQL 16**: Exposto na porta hospedeira **`5433`** (mapeada para a porta interna `5432`).
+Para executar o sistema em ambiente de produção dedicado de forma contínua:
+
+```bash
+cp .env.example .env
+# Preencha DISCORD_TOKEN e demais variáveis no .env
+docker compose up -d --build
+```
+
+### Sincronização via Rsync para Servidor Dedicado
+```bash
+rsync -avz --exclude='.env' --exclude='.git' /home/viana/mogcounter-ai/ user@servidor:/path/to/mogcounter-ai/
+ssh user@servidor "cd /path/to/mogcounter-ai && docker compose up -d --build"
+```
 
 ---
 
-## 5. Como Executar a Suite de Testes
+## 6. Como Executar a Suíte de Testes
 
 Para rodar todos os testes unitários (stdlib `unittest`):
 

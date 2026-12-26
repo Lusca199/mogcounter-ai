@@ -618,7 +618,7 @@ def draw_card_sync(
         safe_tagline = raw_tagline[:TAGLINE_MAX_LEN].strip().upper()
         footer_text = _truncate_text(draw, f"{safe_tagline}  ·  MOGCOUNTER AI", f_footer, CARD_WIDTH - 48)
     else:
-        footer_text = "MOGCOUNTER AI  ·  RANKING DE AURA"
+        footer_text = "MOGCOUNTER AI  ·  RANKING"
     fw = draw.textlength(footer_text, font=f_footer)
     draw.text(((CARD_WIDTH - fw) / 2, 469), footer_text, font=f_footer, fill=_TEXT_MUTED)
 

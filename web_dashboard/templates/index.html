@@ -1213,7 +1213,7 @@
                     </svg>
                     <span>Ranking</span>
                 </a>
-                <span class="brand-label">MogCounter AI · Card</span>
+                <span class="brand-label">MogCounter · {{ app_version | default('1.00') }}</span>
             </div>
 
             <div class="topbar-right">
@@ -1351,7 +1351,7 @@
                             </div>
 
                             <p class="card-flavor">"{{ tier.flavor }}"</p>
-                            <div class="card-foot"><span id="cardFootText">{% if tagline %}{{ tagline }} · MogCounter AI{% else %}MogCounter AI · Ranking de Aura{% endif %}</span></div>
+                            <div class="card-foot"><span id="cardFootText">{% if tagline %}{{ tagline }} · MogCounter AI{% else %}MogCounter AI · Ranking{% endif %}</span></div>
                         </div>
                     </div>
                 </div>
@@ -1811,7 +1811,7 @@
                 const cleanTag = sanitizeTagline(wbTagline.value);
                 cardFootText.textContent = cleanTag
                     ? `${cleanTag} · MogCounter AI`
-                    : 'MogCounter AI · Ranking de Aura';
+                    : 'MogCounter AI · Ranking';
 
                 wbCommandPreview.textContent = buildCommand(urlCheck.url, cleanTag);
             }

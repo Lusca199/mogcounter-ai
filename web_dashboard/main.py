@@ -1,4 +1,4 @@
-"""Dashboard web e API JSON do MogCounter AI v4.0."""
+"""Dashboard web e API JSON do MogCounter AI (Patch 1.00 · Season 1)."""
 
 from contextlib import asynccontextmanager
 import datetime
@@ -12,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 
 import database
 from utils.tiers import CARD_FINISHES, CARD_OPACITIES, TAGLINE_MAX_LEN, get_aura_tier
+from version import SEASON, SEASON_LABEL, VERSION
 
 _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 _UNSAFE_URL_CHARS_RE = re.compile(r"[\s\"'()<>\\`\x00-\x1f\x7f]")
@@ -198,7 +199,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="MogCounter AI Dashboard", lifespan=lifespan)
+app = FastAPI(title="MogCounter AI Dashboard", version=VERSION, lifespan=lifespan)
 templates = Jinja2Templates(directory=os.path.join(_BASE_DIR, "templates"))
 templates.env.filters["fmt_time"] = _format_event_time
 templates.env.filters["event_label"] = _event_label
@@ -207,7 +208,12 @@ templates.env.filters["initials"] = _extract_initials
 
 @app.get("/health", response_class=JSONResponse)
 async def health():
-    return {"status": "ok", "db_connected": database.pool is not None}
+    return {
+        "status": "ok",
+        "db_connected": database.pool is not None,
+        "version": VERSION,
+        "season": SEASON,
+    }
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -231,6 +237,9 @@ async def home(request: Request):
             "bounties": bounties,
             "ledger": ledger,
             "db_connected": database.pool is not None,
+            "app_version": VERSION,
+            "current_season": SEASON,
+            "season_label": SEASON_LABEL,
         },
     )
 
@@ -246,6 +255,9 @@ async def get_card(request: Request, user_id: str, avatar: str | None = None):
             "request": request,
             **card,
             "db_connected": database.pool is not None,
+            "app_version": VERSION,
+            "current_season": SEASON,
+            "season_label": SEASON_LABEL,
         },
     )
 

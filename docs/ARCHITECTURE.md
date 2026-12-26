@@ -1,14 +1,15 @@
-# Arquitetura e Decisões Técnicas — MogCounter AI v4.0
-
 > `#feitocomIA/continuedwithAI` · `#continuedwithAI`
+
+# Arquitetura e Decisões Técnicas — MogCounter AI 1.00 (Season 1)
 
 ## 1. Visão Geral da Arquitetura
 
-O MogCounter AI v4.0 adota uma arquitetura modular em Python assíncrono (`asyncio`), unificando o bot do Discord, o Web Dashboard e a persistência em banco de dados em um único processo coordenado por pool compartilhado.
+O MogCounter AI 1.00 adota uma arquitetura modular em Python assíncrono (`asyncio`), unificando o bot do Discord, o Web Dashboard e a persistência em banco de dados em um único processo coordenado por pool compartilhado.
 
 ```text
 main.py
  ├── config.py              # Carregamento centralizado de .env
+ ├── version.py             # Definição oficial de versão (1.00) e Season (1)
  ├── database.py            # Pool asyncpg compartilhado + transações FOR UPDATE / isolamento de deadlock
  ├── web_dashboard/
  │    ├── main.py           # FastAPI (endpoints HTML e API JSON com sanitização rigorosa)
@@ -16,14 +17,14 @@ main.py
  ├── cogs/
  │    ├── loja.py           # Sistema de Loja, Mochila e Inventário (Escudo 2h, Amuleto Crítico, Moeda Viciada)
  │    ├── pvp.py            # !mog, Reversal, Bounties e eventos de aura
- │    ├── duelo.py          # Duelo Rápido / Tático MD3 com Aura Sink de 5%
+ │    ├── duelo.py          # Desafio direto 1v1 (Aceitar/Rejeitar) com Aura Sink de 5%
  │    ├── economia.py       # !cassino e transações
  │    ├── info.py           # Comandos informais, perfil e ranking
  │    └── eventos.py        # Ouvintes de eventos e integração Rollem
- ├── utils/
- │    ├── tiers.py          # Pure business logic, tiers de aura (Sovereign a Obliterated) e catálogo de preços
- │    ├── image.py          # Gerador de MogCard 2D (Pillow, fontes portáteis e avatares aiohttp)
- │    └── audio.py          # Invasão de canais de voz via FFmpeg
+ └── utils/
+      ├── tiers.py          # Pure business logic, tiers de aura (Sovereign a Obliterated) e catálogo de preços
+      ├── image.py          # Gerador de MogCard 2D (Pillow, fontes portáteis e avatares aiohttp)
+      └── audio.py          # Invasão de canais de voz via FFmpeg
  └── tests/                 # Suíte de testes unitários (stdlib unittest)
 ```
 

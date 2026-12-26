@@ -1,11 +1,12 @@
-"""Script de encerramento e reset de temporada do MogCounter AI v4.0."""
+"""Script de encerramento e reset de temporada do MogCounter AI."""
 
 import asyncio
 import database
+from version import VERSION
 
 
 async def main() -> None:
-    print("Conectando ao banco de dados e garantindo schema v4.0...")
+    print(f"Conectando ao banco de dados e garantindo schema (Patch {VERSION})...")
     pool = await database.init_db()
     if pool is None:
         print("Erro: não foi possível inicializar o pool do banco de dados.")

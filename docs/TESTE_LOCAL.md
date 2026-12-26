@@ -1,6 +1,6 @@
-# Guia de Teste Local — MogCounter AI v4.0
-
 > `#feitocomIA/continuedwithAI` · `#continuedwithAI`
+
+# Guia de Teste Local — MogCounter AI 1.00 (Season 1)
 
 ## 1. Executando via Docker Compose (Recomendado)
 
@@ -18,9 +18,20 @@ docker compose up --build
 
 ---
 
-## 2. Executando os Testes Unitários
+## 2. Deploy Remoto 24/7 (Rsync + Docker)
 
-Para rodar a suíte completa de testes unitários (tires, cálculos, card 2D Pillow e API endpoints):
+Para sincronizar o código atualizado com um servidor de produção dedicado e reconstruir os containers sem apagar o arquivo `.env`:
+
+```bash
+rsync -avz --exclude='.env' --exclude='.git' /home/viana/mogcounter-ai/ user@servidor:/path/to/mogcounter-ai/
+ssh user@servidor "cd /path/to/mogcounter-ai && docker compose up -d --build"
+```
+
+---
+
+## 3. Executando os Testes Unitários
+
+Para rodar a suíte completa de testes unitários (tires, cálculos, card 2D Pillow, versão e API endpoints):
 
 ```bash
 docker compose exec bot python3 -m unittest discover -s tests -v

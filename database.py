@@ -1,4 +1,4 @@
-"""Camada de persistência PostgreSQL compartilhada do MogCounter AI v4.0."""
+"""Camada de persistência PostgreSQL compartilhada do MogCounter AI."""
 
 import datetime
 import random
@@ -17,6 +17,7 @@ from utils.tiers import (
     calculate_transfer_tax,
     get_aura_tier,
 )
+from version import SEASON_LABEL, VERSION
 
 # Cache de rastreamento de mogs consecutivos em memória
 tracking_cache = {
@@ -52,7 +53,7 @@ _PREFS_NEW_COLUMNS = (
 
 
 async def init_db() -> asyncpg.Pool | None:
-    """Inicializa o pool único de conexões PostgreSQL e garante o schema v4.0 (idempotente)."""
+    """Inicializa o pool único de conexões PostgreSQL e garante o schema (idempotente)."""
     global pool
     if pool is not None:
         return pool
@@ -140,7 +141,7 @@ async def init_db() -> asyncpg.Pool | None:
             )
         """)
 
-    print("🗄️ Banco de Dados (PostgreSQL v4.0) inicializado via Pool compartilhado!")
+    print(f"🗄️ Banco de Dados (PostgreSQL · Patch {VERSION} · {SEASON_LABEL}) inicializado via Pool compartilhado!")
     return pool
 
 
